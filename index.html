@@ -38,3 +38,205 @@ function update(dt){let speed=4;me.x=clamp(me.x+(joy.x*cos(yaw)+joy.y*sin(yaw))*
 function frame(t){let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(running){time+=dt;update(dt);ctx.fillStyle='#a9d8ed';ctx.fillRect(0,0,W,H);faces=[];field();drawFaces();faces=[];for(let p of players.slice(third?0:1))player(p);orb(ball.x,.19,ball.z,.19,.19,.19,'#f5f5ef');drawFaces();}requestAnimationFrame(frame)}
 function drawFaces(){faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill()}}requestAnimationFrame(frame);
 </script></html>
+
+// ===== MULTIJOGADOR ONLINE - SAPATO SOCCER BR =====
+const ONLINE_URL = "https://rjfaairidafqcngbtpso.supabase.co";
+const ONLINE_KEY = "sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr";
+
+let onlineClient = null;
+let onlineChannel = null;
+let onlineReady = false;
+let onlineId = Math.random().toString(36).slice(2);
+let remotePlayers = {};
+
+$('account').insertAdjacentHTML('afterend', `
+  <section id="onlineBox" style="margin-top:16px;padding:12px;background:#0d2438;border-radius:14px">
+    <h3 style="margin:0 0 8px;color:#b9ff65">🌐 JOGAR ONLINE</h3>
+    <input id="roomCode" placeholder="Código da sala" maxlength="6"
+      style="text-transform:uppercase">
+    <button id="createRoom" style="width:100%;margin:5px 0">CRIAR SALA</button>
+    <button id="joinRoom" style="width:100%;margin:5px 0">ENTRAR NA SALA</button>
+    <p id="onlineStatus" style="font-size:13px">Crie uma sala ou digite o código do amigo.</p>
+    <p id="roomDisplay" style="color:#b9ff65;font-weight:bold"></p>
+    <button id="playOnline" disabled style="width:100%;opacity:.5">JOGAR ONLINE</button>
+  </section>
+`);
+
+function onlineMessage(msg) {
+  $('onlineStatus').textContent = msg;
+}
+
+function sendOnline(event, payload) {
+  if (!onlineChannel || !onlineReady) return;
+  onlineChannel.send({
+    type: 'broadcast',
+    event,
+    payload
+  }).catch(err => console.log('Online:', err));
+}
+
+async function connectRoom(code) {
+  try {
+    onlineMessage('Conectando à sala...');
+    $('playOnline').disabled = true;
+
+    if (!window.supabase) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    if (!onlineClient) {
+      onlineClient = window.supabase.createClient(ONLINE_URL, ONLINE_KEY);
+    }
+
+    if (onlineChannel) {
+      await onlineClient.removeChannel(onlineChannel);
+      onlineChannel = null;
+    }
+
+    onlineReady = false;
+    remotePlayers = {};
+
+    onlineChannel = onlineClient.channel('sapato-soccer-' + code, {
+      config: { broadcast: { self: false } }
+    });
+
+    onlineChannel
+      .on('broadcast', { event: 'state' }, ({ payload }) => {
+        if (!payload || payload.id === onlineId) return;
+        remotePlayers[payload.id] = {
+          x: payload.x,
+          z: payload.z,
+          team: payload.team,
+          role: payload.role,
+          phase: 0,
+          lastSeen: Date.now()
+        };
+      })
+      .on('broadcast', { event: 'kick' }, ({ payload }) => {
+        if (!payload) return;
+        ball.x = payload.x;
+        ball.z = payload.z;
+        ball.vx = payload.vx;
+        ball.vz = payload.vz;
+      })
+      .on('broadcast', { event: 'score' }, ({ payload }) => {
+        if (!payload || !Array.isArray(payload.score)) return;
+        score = payload.score;
+        $('score').textContent = score.join(' × ');
+      })
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          onlineReady = true;
+          $('playOnline').disabled = false;
+          $('playOnline').style.opacity = '1';
+          onlineMessage('Conectado! Compartilhe o código com seu amigo.');
+          $('roomDisplay').textContent = 'CÓDIGO DA SALA: ' + code;
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          onlineMessage('Não foi possível conectar. Confira o código e tente novamente.');
+        }
+      });
+
+  } catch (err) {
+    console.error(err);
+    onlineMessage('Erro ao conectar. Verifique sua internet e tente novamente.');
+  }
+}
+
+$('createRoom').onclick = () => {
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  $('roomCode').value = code;
+  connectRoom(code);
+};
+
+$('joinRoom').onclick = () => {
+  const code = $('roomCode').value.trim().toUpperCase();
+  if (code.length < 4) {
+    onlineMessage('Digite um código válido.');
+    return;
+  }
+  connectRoom(code);
+};
+
+$('playOnline').onclick = () => {
+  if (!onlineReady) return;
+
+  if (!$('tag').value.trim()) $('tag').value = 'Jogador';
+
+  reset();
+  score = [0, 0];
+  $('score').textContent = '0 × 0';
+  running = true;
+  $('menu').style.display = 'none';
+  $('hud').hidden = false;
+  $('hud').style.display = 'flex';
+  $('hint').hidden = false;
+  $('stick').style.display = 'block';
+  $('kick').style.display = 'grid';
+};
+
+// Envia a posição do jogador para os outros celulares.
+setInterval(() => {
+  if (!running || !onlineReady) return;
+
+  sendOnline('state', {
+    id: onlineId,
+    x: me.x,
+    z: me.z,
+    team: 1,
+    role: me.role,
+    name: $('tag').value || 'Jogador'
+  });
+
+  // Remove jogadores que desconectaram.
+  const now = Date.now();
+  for (const id in remotePlayers) {
+    if (now - remotePlayers[id].lastSeen > 5000) {
+      delete remotePlayers[id];
+    }
+  }
+}, 100);
+
+// Compartilha os chutes.
+const oldShootOnline = shoot;
+shoot = function() {
+  oldShootOnline();
+  if (onlineReady) {
+    sendOnline('kick', {
+      x: ball.x,
+      z: ball.z,
+      vx: ball.vx,
+      vz: ball.vz
+    });
+  }
+};
+
+// Compartilha o placar quando sai um gol.
+const oldUpdateOnline = update;
+update = function(dt) {
+  const oldScore = score.join(',');
+  oldUpdateOnline(dt);
+
+  if (onlineReady && oldScore !== score.join(',')) {
+    sendOnline('score', { score: score });
+  }
+};
+
+// Desenha os jogadores conectados.
+const oldFrameOnline = frame;
+frame = function(t) {
+  oldFrameOnline(t);
+
+  if (running && Object.keys(remotePlayers).length) {
+    faces = [];
+    for (const p of Object.values(remotePlayers)) {
+      player(p);
+    }
+    drawFaces();
+  }
+};
