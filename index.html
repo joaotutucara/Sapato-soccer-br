@@ -1,314 +1,465 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sapato Soccer BR</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10251c;color:white;font-family:Arial;text-align:center}
-h1{color:#65e6b0;margin:12px}
-button,input{padding:12px;border:0;border-radius:9px;margin:4px;font-size:16px}
-button{background:#65e6b0;color:#092519;font-weight:bold}
-input{width:85%;max-width:300px}
-#game{width:96vw;height:58vh;max-height:500px;background:#238b48;border:4px solid white;border-radius:12px;display:block;margin:12px auto;touch-action:none}
-#controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-#controls button{width:65px;height:55px;font-size:22px}
-#kick{background:#ffd34d}
-#status{min-height:25px;color:#ffe58a}
+body{margin:0;background:#102b24;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden}
+h1{color:#75f5c0;margin:22px 8px}
+h2{color:#a7ffdc}
+.screen{display:none;padding:18px 12px 35px;min-height:100vh}
+.screen.active{display:block}
+button,input{font-size:17px;border:0;border-radius:12px;padding:13px;margin:7px}
+button{background:#55e6a7;color:#073323;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.97)}
+input{max-width:90%;width:280px}
+.secondary{background:#e6e6e6;color:#222}
+.choice{min-width:120px}
+.selected{outline:4px solid white}
+#field{display:block;background:#258b48;border:5px solid white;border-radius:12px;width:100%;max-width:700px;margin:12px auto;touch-action:none}
+#gameArea{padding:8px}
+#gameArea button{margin:4px}
+.controls{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;margin:10px}
+.control{width:75px;height:65px;font-size:25px;border-radius:18px}
+#status{min-height:24px;color:#b7ffdc}
+#roomCode{font-size:25px;color:#fff;font-weight:bold}
 </style>
 </head>
 <body>
+
+<section id="playerMenu" class="screen active">
 <h1>👟 SAPATO SOCCER BR</h1>
-
-<div id="menu">
-<input id="tag" placeholder="Seu apelido">
-<br>
-<input id="email" type="email" placeholder="E-mail (opcional)">
-<br>
-<button id="createRoom">CRIAR SALA</button>
-<br>
-<input id="roomCode" maxlength="6" placeholder="Código da sala">
-<br>
-<button id="joinRoom">ENTRAR NA SALA</button>
-<p id="status">Crie uma sala ou entre com um código.</p>
-<p id="roomDisplay"></p>
+<h2>Quantos jogadores?</h2>
+<div>
+<button class="choice" onclick="choosePlayers(1)">1P</button>
+<button class="choice" onclick="choosePlayers(2)">2P</button>
+<button class="choice" onclick="choosePlayers(3)">3P</button>
+<button class="choice" onclick="choosePlayers(4)">4P</button>
+<button class="choice" onclick="choosePlayers(5)">5P</button>
+<button class="choice" onclick="choosePlayers(6)">6P</button>
 </div>
+<p id="status">Escolha a quantidade de jogadores.</p>
+</section>
 
-<canvas id="game" width="800" height="500"></canvas>
+<section id="soloMenu" class="screen">
+<h1>PARTIDA SOLO</h1>
+<button class="secondary" onclick="goBack()">⬅ VOLTAR</button>
+<h2>Escolha seu time</h2>
+<button id="blueButton" onclick="chooseTeam('blue')">🔵 AZUL</button>
+<button id="redButton" onclick="chooseTeam('red')">🔴 VERMELHO</button>
+<h2>Escolha sua posição</h2>
+<button id="goalButton" onclick="chooseRole('goalkeeper')">🧤 GOLEIRO</button>
+<button id="attackButton" onclick="chooseRole('attacker')">⚽ ATACANTE</button>
+<p id="soloStatus">Escolha o time e a posição.</p>
+<button onclick="startSolo()">COMEÇAR PARTIDA</button>
+</section>
 
-<div id="controls">
-<button data-move="up">⬆️</button>
-<button data-move="left">⬅️</button>
-<button data-move="down">⬇️</button>
-<button data-move="right">➡️</button>
-<button id="kick">CHUTAR</button>
+<section id="roomMenu" class="screen">
+<h1>SALAS ONLINE</h1>
+<button class="secondary" onclick="goBack()">⬅ VOLTAR</button>
+<p id="roomStatus">Crie uma sala ou entre com um código.</p>
+<button onclick="createRoom()">CRIAR SALA</button>
+<p>OU</p>
+<input id="joinCode" placeholder="Código da sala" maxlength="8">
+<br>
+<button onclick="joinRoom()">ENTRAR NA SALA</button>
+<p id="roomCode"></p>
+</section>
+
+<section id="gameArea" class="screen">
+<h1>👟 SAPATO SOCCER</h1>
+<button class="secondary" onclick="backFromGame()">⬅ VOLTAR</button>
+<p id="gameStatus">Partida iniciada!</p>
+<canvas id="field" width="700" height="420"></canvas>
+<div class="controls">
+<button class="control" id="up">⬆️</button>
+<button class="control" id="left">⬅️</button>
+<button class="control" id="down">⬇️</button>
+<button class="control" id="right">➡️</button>
+<button class="control" id="kick">👟</button>
 </div>
+</section>
 
 <script>
-const SUPABASE_URL='https://rjfaairidafqcngbtpso.supabase.co';
-const SUPABASE_KEY='sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr';
+const SUPABASE_URL="https://rjfaairidafqcngbtpso.supabase.co";
+const SUPABASE_KEY="sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const $=id=>document.getElementById(id);
-const canvas=$('game');
-const ctx=canvas.getContext('2d');
+let currentScreen="players";
+let previousScreen="solo";
+let selectedPlayers=1;
+let selectedTeam=null;
+let selectedRole=null;
+let mode="solo";
+let channel=null;
+let isHost=false;
+let running=false;
+let roomId="";
+let playerId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
+let remotes={};
+let players=[];
+let ball={x:350,y:210,vx:0,vy:0};
+let scoreBlue=0,scoreRed=0;
+let keys={};
+let me={x:180,y:210,vx:0,vy:0};
+let lastSend=0;
 
-let client=null,channel=null,ready=false,host=false;
-let timer=null,running=false;
-const id=crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2);
-const keys={};
-const remotes={};
+const canvas=document.getElementById("field");
+const ctx=canvas.getContext("2d");
 
-let me={x:180,y:250};
-let ball={x:400,y:250,vx:0,vy:0};
-let score=[0,0];
-
-const bots=[
-{x:300,y:150,team:0},
-{x:300,y:350,team:0},
-{x:500,y:150,team:1},
-{x:500,y:350,team:1}
-];
-
-function status(t){$('status').textContent=t}
-function send(event,payload){
- if(channel&&ready) channel.send({type:'broadcast',event,payload});
+function showScreen(name,push=true){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ const target=document.getElementById(name==="players"?"playerMenu":name==="solo"?"soloMenu":name==="room"?"roomMenu":"gameArea");
+ target.classList.add("active");
+ currentScreen=name;
+ if(push) history.pushState({screen:name},"","");
 }
 
-function stopOnline(){
- ready=false;
- running=false;
- if(timer)clearInterval(timer);
- timer=null;
- if(channel&&client)client.removeChannel(channel);
- channel=null;
- for(const k in remotes)delete remotes[k];
-}
+history.replaceState({screen:"players"},"","");
 
-async function connect(code,isHost){
- stopOnline();
- status('Conectando à sala...');
- try{
-  if(!window.supabase)throw Error('Serviço online não carregou.');
-  if(!client)client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-  host=isHost;
-  channel=client.channel('sapato-soccer-br-'+code,{
-   config:{
-    broadcast:{self:false},
-    presence:{key:id}
-   }
-  });
-
-  channel.on('presence',{event:'sync'},()=>{});
-
-  channel.on('broadcast',{event:'player'},({payload})=>{
-   if(!payload||payload.id===id)return;
-   remotes[payload.id]={x:payload.x,y:payload.y,name:payload.name};
-  });
-
-  channel.on('broadcast',{event:'world'},({payload})=>{
-   if(!payload||host)return;
-   ball=payload.ball;
-   score=payload.score;
-  });
-
-  await new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>reject(Error('Tempo esgotado')),12000);
-   channel.subscribe(s=>{
-    if(s==='SUBSCRIBED'){clearTimeout(timeout);resolve()}
-    if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){
-     clearTimeout(timeout);reject(Error(s));
-    }
-   });
-  });
-
-  if(isHost){
-   const result=await channel.track({role:'host',id});
-   if(result!=='ok')throw Error('Não foi possível registrar a sala.');
-  }else{
-   let found=false;
-   const deadline=Date.now()+8000;
-   while(Date.now()<deadline&&!found){
-    const state=channel.presenceState();
-    found=Object.values(state).flat().some(p=>p&&p.role==='host');
-    if(!found)await new Promise(r=>setTimeout(r,300));
-   }
-   if(!found){
-    status('Essa sala não existe ou o criador saiu.');
-    stopOnline();
-    return;
-   }
-   await channel.track({role:'player',id});
-  }
-
-  ready=true;
-  running=true;
-  $('roomDisplay').textContent='CÓDIGO DA SALA: '+code;
-  status('Conectado! Compartilhe o código com seu amigo.');
-
-  $('menu').style.display='none';
-
-  timer=setInterval(()=>{
-   if(!ready||!running)return;
-   send('player',{
-    id,
-    x:me.x,
-    y:me.y,
-    name:$('tag').value||'Jogador'
-   });
-   if(host)send('world',{ball,score});
-  },100);
-
- }catch(e){
-  console.error(e);
-  status('Erro ao conectar. Confira a internet e tente novamente.');
-  stopOnline();
+function goBack(){
+ if(currentScreen==="solo"||currentScreen==="room"){
+  showScreen("players");
  }
 }
 
-$('createRoom').onclick=()=>{
- const code=Math.random().toString(36).slice(2,8).toUpperCase();
- $('roomCode').value=code;
- connect(code,true);
-};
+window.addEventListener("popstate",()=>{
+ if(currentScreen==="game"){
+  backFromGame();
+ }else if(currentScreen==="solo"||currentScreen==="room"){
+  showScreen("players",false);
+ }
+ history.pushState({screen:currentScreen},"","");
+});
 
-$('joinRoom').onclick=()=>{
- const code=$('roomCode').value.trim().toUpperCase();
- if(code.length!==6){
-  status('Digite um código de 6 caracteres.');
+window.addEventListener("keydown",e=>{
+ if(e.key==="Escape"||e.key==="Backspace"){
+  if(currentScreen==="game")backFromGame();
+  else if(currentScreen==="solo"||currentScreen==="room")goBack();
+ }
+});
+
+function choosePlayers(n){
+ selectedPlayers=n;
+ if(n===1){
+  selectedTeam=null;
+  selectedRole=null;
+  updateChoices();
+  showScreen("solo");
+ }else{
+  showScreen("room");
+ }
+}
+
+function updateChoices(){
+ document.getElementById("blueButton").classList.toggle("selected",selectedTeam==="blue");
+ document.getElementById("redButton").classList.toggle("selected",selectedTeam==="red");
+ document.getElementById("goalButton").classList.toggle("selected",selectedRole==="goalkeeper");
+ document.getElementById("attackButton").classList.toggle("selected",selectedRole==="attacker");
+}
+
+function chooseTeam(team){
+ selectedTeam=team;
+ updateChoices();
+ document.getElementById("soloStatus").textContent="Agora escolha sua posição.";
+}
+
+function chooseRole(role){
+ selectedRole=role;
+ updateChoices();
+ document.getElementById("soloStatus").textContent="Agora pode começar a partida!";
+}
+
+function startSolo(){
+ if(!selectedTeam||!selectedRole){
+  document.getElementById("soloStatus").textContent="Escolha o time e a posição primeiro!";
   return;
  }
- connect(code,false);
-};
-
-document.querySelectorAll('[data-move]').forEach(btn=>{
- const key=btn.dataset.move;
- btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});
- ['pointerup','pointerleave','pointercancel'].forEach(ev=>{
-  btn.addEventListener(ev,()=>keys[key]=false);
- });
-});
-
-window.addEventListener('keydown',e=>{
- if(e.key==='ArrowUp'||e.key==='w')keys.up=true;
- if(e.key==='ArrowDown'||e.key==='s')keys.down=true;
- if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;
- if(e.key==='ArrowRight'||e.key==='d')keys.right=true;
- if(e.code==='Space')kick();
-});
-
-window.addEventListener('keyup',e=>{
- if(e.key==='ArrowUp'||e.key==='w')keys.up=false;
- if(e.key==='ArrowDown'||e.key==='s')keys.down=false;
- if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;
- if(e.key==='ArrowRight'||e.key==='d')keys.right=false;
-});
-
-function kick(){
- const dx=ball.x-me.x,dy=ball.y-me.y;
- if(Math.hypot(dx,dy)<65){
-  ball.vx=dx/Math.max(1,Math.hypot(dx,dy))*9;
-  ball.vy=dy/Math.max(1,Math.hypot(dx,dy))*9;
-  if(ready)send('kick',{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy});
- }
+ mode="solo";
+ isHost=true;
+ me.x=selectedRole==="goalkeeper"?(selectedTeam==="blue"?55:645):selectedTeam==="blue"?220:480;
+ me.y=210;
+ players=[];
+ remotes={};
+ resetScore();
+ previousScreen="solo";
+ startGame();
 }
-$('kick').onclick=kick;
 
-function update(){
- if(!running)return;
+function resetScore(){
+ scoreBlue=0;
+ scoreRed=0;
+ ball={x:350,y:210,vx:0,vy:0};
+}
 
- if(keys.up)me.y-=4;
- if(keys.down)me.y+=4;
- if(keys.left)me.x-=4;
- if(keys.right)me.x+=4;
+function randomCode(){
+ return Math.random().toString(36).substring(2,7).toUpperCase();
+}
 
- me.x=Math.max(25,Math.min(775,me.x));
- me.y=Math.max(25,Math.min(475,me.y));
+async function createRoom(){
+ if(channel)await stopOnline();
+ roomId=randomCode();
+ isHost=true;
+ mode="online";
+ document.getElementById("roomCode").textContent="Código: "+roomId;
+ document.getElementById("roomStatus").textContent="Criando sala...";
+ await connectRoom(roomId,true);
+}
 
- if(host){
-  bots.forEach(b=>{
-   const dx=ball.x-b.x,dy=ball.y-b.y;
-   const d=Math.hypot(dx,dy)||1;
-   b.x+=dx/d*1.1;
-   b.y+=dy/d*1.1;
+async function joinRoom(){
+ const code=document.getElementById("joinCode").value.trim().toUpperCase();
+ if(!code){
+  document.getElementById("roomStatus").textContent="Digite o código da sala.";
+  return;
+ }
+ if(channel)await stopOnline();
+ roomId=code;
+ isHost=false;
+ mode="online";
+ document.getElementById("roomStatus").textContent="Procurando sala...";
+ await connectRoom(roomId,false);
+}
+
+async function connectRoom(code,creator){
+ try{
+  const roomChannel=supabaseClient.channel("sapato-soccer-"+code,{
+   config:{presence:{key:playerId},broadcast:{self:false}}
+  });
+  channel=roomChannel;
+
+  roomChannel.on("presence", {event:"sync"},()=>{
+   const state=roomChannel.presenceState();
+   const ids=Object.keys(state);
+   if(!creator && ids.length===0){
+    document.getElementById("roomStatus").textContent="Sala não encontrada.";
+   }
   });
 
+  roomChannel.on("broadcast",{event:"player"},({payload})=>{
+   if(payload&&payload.id!==playerId){
+    remotes[payload.id]={x:payload.x,y:payload.y,team:payload.team,seen:Date.now()};
+   }
+  });
+
+  roomChannel.on("broadcast",{event:"ball"},({payload})=>{
+   if(payload&& !isHost)ball=payload;
+  });
+
+  roomChannel.on("broadcast",{event:"kick"},({payload})=>{
+   if(payload&&isHost){
+    ball.vx=payload.vx;
+    ball.vy=payload.vy;
+   }
+  });
+
+  const result=await roomChannel.subscribe(async status=>{
+   if(status==="SUBSCRIBED"){
+    if(creator){
+     await roomChannel.track({online_at:new Date().toISOString()});
+     document.getElementById("roomStatus").textContent="Sala criada! Compartilhe o código.";
+     startOnlineGame();
+    }else{
+     const state=roomChannel.presenceState();
+     if(Object.keys(state).length===0){
+      document.getElementById("roomStatus").textContent="Não encontramos essa sala. Confira o código.";
+      await stopOnline();
+      return;
+     }
+     await roomChannel.track({online_at:new Date().toISOString()});
+     document.getElementById("roomStatus").textContent="Você entrou na sala!";
+     startOnlineGame();
+    }
+   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+    document.getElementById("roomStatus").textContent="Erro de conexão. Tente novamente.";
+   }
+  });
+ }catch(err){
+  document.getElementById("roomStatus").textContent="Não foi possível conectar.";
+ }
+}
+
+function startOnlineGame(){
+ resetScore();
+ me.x=isHost?180:520;
+ me.y=210;
+ remotes={};
+ players=[];
+ previousScreen="room";
+ startGame();
+}
+
+async function stopOnline(){
+ if(channel){
+  try{await supabaseClient.removeChannel(channel);}catch(e){}
+  channel=null;
+ }
+ remotes={};
+}
+
+function startGame(){
+ running=true;
+ showScreen("game");
+ document.getElementById("gameStatus").textContent=
+ mode==="solo"?"Partida solo":"Sala "+roomId;
+ requestAnimationFrame(loop);
+}
+
+async function backFromGame(){
+ if(!running&&currentScreen!=="game")return;
+ running=false;
+ if(mode==="online"){
+  await stopOnline();
+  document.getElementById("roomStatus").textContent="Você saiu da sala. Crie ou entre novamente.";
+  document.getElementById("roomCode").textContent="";
+  showScreen("room");
+ }else{
+  showScreen("solo");
+ }
+}
+
+function drawField(){
+ ctx.clearRect(0,0,700,420);
+ ctx.fillStyle="#258b48";
+ ctx.fillRect(0,0,700,420);
+ ctx.strokeStyle="white";
+ ctx.lineWidth=4;
+ ctx.strokeRect(10,10,680,400);
+ ctx.beginPath();
+ ctx.moveTo(350,10);ctx.lineTo(350,410);
+ ctx.stroke();
+ ctx.beginPath();ctx.arc(350,210,65,0,Math.PI*2);ctx.stroke();
+ ctx.strokeRect(10,125,95,170);
+ ctx.strokeRect(595,125,95,170);
+ ctx.fillStyle="white";
+ ctx.font="bold 24px Arial";
+ ctx.fillText(scoreBlue+"  -  "+scoreRed,310,40);
+}
+
+function drawPlayer(x,y,color,emoji){
+ ctx.fillStyle=color;
+ ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
+ ctx.font="24px Arial";
+ ctx.textAlign="center";
+ ctx.fillText(emoji,x,y+8);
+}
+
+function draw(){
+ drawField();
+ drawPlayer(me.x,me.y,selectedTeam==="red"?"#ff4545":"#348cff","👟");
+ for(const id in remotes){
+  const p=remotes[id];
+  drawPlayer(p.x,p.y,"#ff4545","👟");
+ }
+ if(mode==="solo"){
+  drawPlayer(500,100,"#ff4545","👟");
+  drawPlayer(500,320,"#ff4545","👟");
+  drawPlayer(400,210,"#ff4545","👟");
+ }
+ ctx.fillStyle="white";
+ ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#222";ctx.stroke();
+}
+
+function movePlayer(){
+ let dx=0,dy=0;
+ if(keys.up)dy--;
+ if(keys.down)dy++;
+ if(keys.left)dx--;
+ if(keys.right)dx++;
+ const len=Math.hypot(dx,dy)||1;
+ me.x+=dx/len*3.5;
+ me.y+=dy/len*3.5;
+ me.x=Math.max(25,Math.min(675,me.x));
+ me.y=Math.max(25,Math.min(395,me.y));
+}
+
+function moveBall(){
+ if(mode==="solo"||isHost){
   ball.x+=ball.vx;
   ball.y+=ball.vy;
   ball.vx*=.985;
   ball.vy*=.985;
-
-  if(ball.y<18||ball.y>482)ball.vy*=-.8;
-
-  if(ball.x<12){
-   score[1]++;
-   resetBall();
+  if(ball.y<20||ball.y>400)ball.vy*=-.8;
+  if(ball.x<15){
+   scoreRed++;
+   ball={x:350,y:210,vx:0,vy:0};
   }
-  if(ball.x>788){
-   score[0]++;
-   resetBall();
+  if(ball.x>685){
+   scoreBlue++;
+   ball={x:350,y:210,vx:0,vy:0};
+  }
+  if(mode==="solo"){
+   const bots=[[500,100],[500,320],[400,210]];
+   bots.forEach(([x,y])=>{
+    if(Math.hypot(ball.x-x,ball.y-y)<28){
+     ball.vx=-2.5;
+     ball.vy=(ball.y-y)*.08;
+    }
+   });
   }
  }
 }
 
-function resetBall(){
- ball={x:400,y:250,vx:0,vy:0};
-}
-
-function draw(){
- ctx.clearRect(0,0,800,500);
- ctx.fillStyle='#238b48';
- ctx.fillRect(0,0,800,500);
-
- ctx.strokeStyle='white';
- ctx.lineWidth=4;
- ctx.strokeRect(12,12,776,476);
- ctx.beginPath();
- ctx.moveTo(400,12);ctx.lineTo(400,488);
- ctx.stroke();
- ctx.beginPath();ctx.arc(400,250,65,0,Math.PI*2);ctx.stroke();
-
- ctx.fillStyle='white';
- ctx.fillRect(0,190,12,120);
- ctx.fillRect(788,190,12,120);
-
- bots.forEach((b,i)=>drawPlayer(b.x,b.y,i%2?'#ffdc55':'#ffdc55','BOT'));
- drawPlayer(me.x,me.y,'#58d8ff',$('tag').value||'VOCÊ');
-
- for(const p of Object.values(remotes)){
-  drawPlayer(p.x,p.y,'#ff79a9',p.name||'AMIGO');
+function kickBall(){
+ if(Math.hypot(ball.x-me.x,ball.y-me.y)<55){
+  const angle=Math.atan2(ball.y-me.y,ball.x-me.x);
+  ball.vx=Math.cos(angle)*7;
+  ball.vy=Math.sin(angle)*7;
+  if(mode==="online"&&!isHost&&channel){
+   channel.send({type:"broadcast",event:"kick",payload:{vx:ball.vx,vy:ball.vy}});
+  }
  }
-
- ctx.fillStyle='white';
- ctx.beginPath();ctx.arc(ball.x,ball.y,12,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#222';ctx.stroke();
-
- ctx.fillStyle='white';
- ctx.font='bold 28px Arial';
- ctx.textAlign='center';
- ctx.fillText(score[0]+'  ×  '+score[1],400,45);
-}
-
-function drawPlayer(x,y,color,name){
- ctx.fillStyle=color;
- ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#111';
- ctx.font='bold 12px Arial';
- ctx.textAlign='center';
- ctx.fillText('👟',x,y+5);
- ctx.fillStyle='white';
- ctx.font='12px Arial';
- ctx.fillText(name,x,y-24);
 }
 
 function loop(){
- update();
+ if(!running)return;
+ movePlayer();
+ moveBall();
+
+ if(mode==="online"&&channel){
+  const now=Date.now();
+  if(now-lastSend>100){
+   lastSend=now;
+   channel.send({type:"broadcast",event:"player",payload:{
+    id:playerId,x:me.x,y:me.y,team:selectedTeam||"blue"
+   }});
+   if(isHost){
+    channel.send({type:"broadcast",event:"ball",payload:ball});
+   }
+  }
+  Object.keys(remotes).forEach(id=>{
+   if(Date.now()-remotes[id].seen>10000)delete remotes[id];
+  });
+ }
  draw();
  requestAnimationFrame(loop);
 }
-loop();
+
+function setKey(name,value){
+ keys[name]=value;
+}
+function bindControl(id,name){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();setKey(name,true);
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
+  el.addEventListener(ev,e=>{e.preventDefault();setKey(name,false);});
+ });
+}
+bindControl("up","up");
+bindControl("down","down");
+bindControl("left","left");
+bindControl("right","right");
+document.getElementById("kick").addEventListener("pointerdown",e=>{
+ e.preventDefault();kickBall();
+});
+
+draw();
 </script>
 </body>
 </html>
