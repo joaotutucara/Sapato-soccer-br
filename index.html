@@ -1,465 +1,76 @@
-
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sapato Soccer BR</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#102b24;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden}
-h1{color:#75f5c0;margin:22px 8px}
-h2{color:#a7ffdc}
-.screen{display:none;padding:18px 12px 35px;min-height:100vh}
-.screen.active{display:block}
-button,input{font-size:17px;border:0;border-radius:12px;padding:13px;margin:7px}
-button{background:#55e6a7;color:#073323;font-weight:bold;cursor:pointer}
-button:active{transform:scale(.97)}
-input{max-width:90%;width:280px}
-.secondary{background:#e6e6e6;color:#222}
-.choice{min-width:120px}
-.selected{outline:4px solid white}
-#field{display:block;background:#258b48;border:5px solid white;border-radius:12px;width:100%;max-width:700px;margin:12px auto;touch-action:none}
-#gameArea{padding:8px}
-#gameArea button{margin:4px}
-.controls{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;margin:10px}
-.control{width:75px;height:65px;font-size:25px;border-radius:18px}
-#status{min-height:24px;color:#b7ffdc}
-#roomCode{font-size:25px;color:#fff;font-weight:bold}
-</style>
-</head>
-<body>
-
-<section id="playerMenu" class="screen active">
-<h1>👟 SAPATO SOCCER BR</h1>
-<h2>Quantos jogadores?</h2>
-<div>
-<button class="choice" onclick="choosePlayers(1)">1P</button>
-<button class="choice" onclick="choosePlayers(2)">2P</button>
-<button class="choice" onclick="choosePlayers(3)">3P</button>
-<button class="choice" onclick="choosePlayers(4)">4P</button>
-<button class="choice" onclick="choosePlayers(5)">5P</button>
-<button class="choice" onclick="choosePlayers(6)">6P</button>
-</div>
-<p id="status">Escolha a quantidade de jogadores.</p>
-</section>
-
-<section id="soloMenu" class="screen">
-<h1>PARTIDA SOLO</h1>
-<button class="secondary" onclick="goBack()">⬅ VOLTAR</button>
-<h2>Escolha seu time</h2>
-<button id="blueButton" onclick="chooseTeam('blue')">🔵 AZUL</button>
-<button id="redButton" onclick="chooseTeam('red')">🔴 VERMELHO</button>
-<h2>Escolha sua posição</h2>
-<button id="goalButton" onclick="chooseRole('goalkeeper')">🧤 GOLEIRO</button>
-<button id="attackButton" onclick="chooseRole('attacker')">⚽ ATACANTE</button>
-<p id="soloStatus">Escolha o time e a posição.</p>
-<button onclick="startSolo()">COMEÇAR PARTIDA</button>
-</section>
-
-<section id="roomMenu" class="screen">
-<h1>SALAS ONLINE</h1>
-<button class="secondary" onclick="goBack()">⬅ VOLTAR</button>
-<p id="roomStatus">Crie uma sala ou entre com um código.</p>
-<button onclick="createRoom()">CRIAR SALA</button>
-<p>OU</p>
-<input id="joinCode" placeholder="Código da sala" maxlength="8">
-<br>
-<button onclick="joinRoom()">ENTRAR NA SALA</button>
-<p id="roomCode"></p>
-</section>
-
-<section id="gameArea" class="screen">
-<h1>👟 SAPATO SOCCER</h1>
-<button class="secondary" onclick="backFromGame()">⬅ VOLTAR</button>
-<p id="gameStatus">Partida iniciada!</p>
-<canvas id="field" width="700" height="420"></canvas>
-<div class="controls">
-<button class="control" id="up">⬆️</button>
-<button class="control" id="left">⬅️</button>
-<button class="control" id="down">⬇️</button>
-<button class="control" id="right">➡️</button>
-<button class="control" id="kick">👟</button>
-</div>
-</section>
-
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Sapato Soccer BR</title><style>
+*{box-sizing:border-box}body{margin:0;background:#102b23;color:#fff;font:16px system-ui;overflow:hidden}button,input{font:inherit}button{background:#167d49;color:white;border:1px solid #66c98b;border-radius:12px;padding:12px 18px;margin:5px;cursor:pointer;touch-action:manipulation}button.sel{background:#ffc83d;color:#172719}button:disabled{opacity:.45}input{padding:12px;border-radius:10px;border:1px solid #8aa;background:#fff;color:#14251d;max-width:95%;margin:5px}main{max-width:520px;margin:auto;padding:18px;text-align:center;max-height:100dvh;overflow:auto}h1{color:#ffdc62;margin:12px 0}p{line-height:1.4}small{color:#c6ddce} [hidden]{display:none!important}#game{position:fixed;inset:0;background:#87c9f3;touch-action:none}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#12251ddd;padding:6px 15px;border-radius:12px;text-align:center;pointer-events:none;white-space:nowrap}#exit{position:absolute;top:4px;right:4px;padding:7px;font-size:13px;background:#17251caa}#pad{position:absolute;left:20px;bottom:20px;width:120px;height:120px;border:2px solid #ffffff88;background:#17251c55;border-radius:50%;touch-action:none}#knob{position:absolute;width:42px;height:42px;border-radius:50%;background:#ffffffbb;left:37px;top:37px;pointer-events:none}#shoot{position:absolute;right:22px;bottom:32px;width:90px;height:90px;border-radius:50%;background:#dc901cbb;border:2px solid white;touch-action:none;font-weight:bold;margin:0;padding:4px}#shoot.charged{background:#4ade80;color:#102b23}#lookhint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;text-shadow:1px 1px 2px black;pointer-events:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:white;font-size:24px;text-shadow:0 0 3px black}#power{position:absolute;right:25px;bottom:130px;width:85px;height:8px;background:#2228;border-radius:8px;overflow:hidden}#fill{height:100%;width:0;background:#4ade80}#msg{color:#ffdc80;min-height:1.5em}#lobbyList{white-space:pre-line} @media(max-height:450px){#pad{width:92px;height:92px;bottom:12px;left:12px}#knob{left:23px;top:23px}#shoot{width:70px;height:70px;bottom:18px}#power{bottom:94px}}
+</style></head><body><main id="menu"><h1>⚽ Sapato Soccer BR</h1><p>Futebol em primeira pessoa</p><section id="modes"><h3>Quantos jogadores?</h3><div id="modeButtons"></div></section><section id="online" hidden><h3>Salas online</h3><input id="nick" maxlength="18" placeholder="Seu apelido (opcional)"><br><button id="create">Criar sala</button><br><input id="code" maxlength="6" placeholder="Código da sala" style="text-transform:uppercase"><button id="join">Entrar na sala</button><br><button class="back">Voltar</button></section><section id="roles" hidden><h3>Escolha sua posição</h3><button id="attack">⚽ Atacante</button><button id="goal">🧤 Goleiro</button><p id="chosen"></p><button id="start">Jogar</button><button class="back">Voltar</button></section><section id="lobby" hidden><h3 id="roomTitle"></h3><p id="lobbyList"></p><button id="begin">Iniciar partida</button><button id="quit">Sair da sala</button></section><p id="msg" role="status"></p></main>
+<div id="game" hidden><canvas id="field"></canvas><div id="hud"></div><button id="exit">Sair</button><div id="cross">+</div><div id="pad"><div id="knob"></div></div><div id="power"><div id="fill"></div></div><button id="shoot">CHUTAR</button><div id="lookhint">Arraste a tela para olhar</div></div>
 <script>
-const SUPABASE_URL="https://rjfaairidafqcngbtpso.supabase.co";
-const SUPABASE_KEY="sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let currentScreen="players";
-let previousScreen="solo";
-let selectedPlayers=1;
-let selectedTeam=null;
-let selectedRole=null;
-let mode="solo";
-let channel=null;
-let isHost=false;
-let running=false;
-let roomId="";
-let playerId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
-let remotes={};
-let players=[];
-let ball={x:350,y:210,vx:0,vy:0};
-let scoreBlue=0,scoreRed=0;
-let keys={};
-let me={x:180,y:210,vx:0,vy:0};
-let lastSend=0;
-
-const canvas=document.getElementById("field");
-const ctx=canvas.getContext("2d");
-
-function showScreen(name,push=true){
- document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
- const target=document.getElementById(name==="players"?"playerMenu":name==="solo"?"soloMenu":name==="room"?"roomMenu":"gameArea");
- target.classList.add("active");
- currentScreen=name;
- if(push) history.pushState({screen:name},"","");
-}
-
-history.replaceState({screen:"players"},"","");
-
-function goBack(){
- if(currentScreen==="solo"||currentScreen==="room"){
-  showScreen("players");
- }
-}
-
-window.addEventListener("popstate",()=>{
- if(currentScreen==="game"){
-  backFromGame();
- }else if(currentScreen==="solo"||currentScreen==="room"){
-  showScreen("players",false);
- }
- history.pushState({screen:currentScreen},"","");
-});
-
-window.addEventListener("keydown",e=>{
- if(e.key==="Escape"||e.key==="Backspace"){
-  if(currentScreen==="game")backFromGame();
-  else if(currentScreen==="solo"||currentScreen==="room")goBack();
- }
-});
-
-function choosePlayers(n){
- selectedPlayers=n;
- if(n===1){
-  selectedTeam=null;
-  selectedRole=null;
-  updateChoices();
-  showScreen("solo");
- }else{
-  showScreen("room");
- }
-}
-
-function updateChoices(){
- document.getElementById("blueButton").classList.toggle("selected",selectedTeam==="blue");
- document.getElementById("redButton").classList.toggle("selected",selectedTeam==="red");
- document.getElementById("goalButton").classList.toggle("selected",selectedRole==="goalkeeper");
- document.getElementById("attackButton").classList.toggle("selected",selectedRole==="attacker");
-}
-
-function chooseTeam(team){
- selectedTeam=team;
- updateChoices();
- document.getElementById("soloStatus").textContent="Agora escolha sua posição.";
-}
-
-function chooseRole(role){
- selectedRole=role;
- updateChoices();
- document.getElementById("soloStatus").textContent="Agora pode começar a partida!";
-}
-
-function startSolo(){
- if(!selectedTeam||!selectedRole){
-  document.getElementById("soloStatus").textContent="Escolha o time e a posição primeiro!";
-  return;
- }
- mode="solo";
- isHost=true;
- me.x=selectedRole==="goalkeeper"?(selectedTeam==="blue"?55:645):selectedTeam==="blue"?220:480;
- me.y=210;
- players=[];
- remotes={};
- resetScore();
- previousScreen="solo";
- startGame();
-}
-
-function resetScore(){
- scoreBlue=0;
- scoreRed=0;
- ball={x:350,y:210,vx:0,vy:0};
-}
-
-function randomCode(){
- return Math.random().toString(36).substring(2,7).toUpperCase();
-}
-
-async function createRoom(){
- if(channel)await stopOnline();
- roomId=randomCode();
- isHost=true;
- mode="online";
- document.getElementById("roomCode").textContent="Código: "+roomId;
- document.getElementById("roomStatus").textContent="Criando sala...";
- await connectRoom(roomId,true);
-}
-
-async function joinRoom(){
- const code=document.getElementById("joinCode").value.trim().toUpperCase();
- if(!code){
-  document.getElementById("roomStatus").textContent="Digite o código da sala.";
-  return;
- }
- if(channel)await stopOnline();
- roomId=code;
- isHost=false;
- mode="online";
- document.getElementById("roomStatus").textContent="Procurando sala...";
- await connectRoom(roomId,false);
-}
-
-async function connectRoom(code,creator){
- try{
-  const roomChannel=supabaseClient.channel("sapato-soccer-"+code,{
-   config:{presence:{key:playerId},broadcast:{self:false}}
-  });
-  channel=roomChannel;
-
-  roomChannel.on("presence", {event:"sync"},()=>{
-   const state=roomChannel.presenceState();
-   const ids=Object.keys(state);
-   if(!creator && ids.length===0){
-    document.getElementById("roomStatus").textContent="Sala não encontrada.";
-   }
-  });
-
-  roomChannel.on("broadcast",{event:"player"},({payload})=>{
-   if(payload&&payload.id!==playerId){
-    remotes[payload.id]={x:payload.x,y:payload.y,team:payload.team,seen:Date.now()};
-   }
-  });
-
-  roomChannel.on("broadcast",{event:"ball"},({payload})=>{
-   if(payload&& !isHost)ball=payload;
-  });
-
-  roomChannel.on("broadcast",{event:"kick"},({payload})=>{
-   if(payload&&isHost){
-    ball.vx=payload.vx;
-    ball.vy=payload.vy;
-   }
-  });
-
-  const result=await roomChannel.subscribe(async status=>{
-   if(status==="SUBSCRIBED"){
-    if(creator){
-     await roomChannel.track({online_at:new Date().toISOString()});
-     document.getElementById("roomStatus").textContent="Sala criada! Compartilhe o código.";
-     startOnlineGame();
-    }else{
-     const state=roomChannel.presenceState();
-     if(Object.keys(state).length===0){
-      document.getElementById("roomStatus").textContent="Não encontramos essa sala. Confira o código.";
-      await stopOnline();
-      return;
-     }
-     await roomChannel.track({online_at:new Date().toISOString()});
-     document.getElementById("roomStatus").textContent="Você entrou na sala!";
-     startOnlineGame();
-    }
-   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
-    document.getElementById("roomStatus").textContent="Erro de conexão. Tente novamente.";
-   }
-  });
- }catch(err){
-  document.getElementById("roomStatus").textContent="Não foi possível conectar.";
- }
-}
-
-function startOnlineGame(){
- resetScore();
- me.x=isHost?180:520;
- me.y=210;
- remotes={};
- players=[];
- previousScreen="room";
- startGame();
-}
-
-async function stopOnline(){
- if(channel){
-  try{await supabaseClient.removeChannel(channel);}catch(e){}
-  channel=null;
- }
- remotes={};
-}
-
-function startGame(){
- running=true;
- showScreen("game");
- document.getElementById("gameStatus").textContent=
- mode==="solo"?"Partida solo":"Sala "+roomId;
- requestAnimationFrame(loop);
-}
-
-async function backFromGame(){
- if(!running&&currentScreen!=="game")return;
- running=false;
- if(mode==="online"){
-  await stopOnline();
-  document.getElementById("roomStatus").textContent="Você saiu da sala. Crie ou entre novamente.";
-  document.getElementById("roomCode").textContent="";
-  showScreen("room");
- }else{
-  showScreen("solo");
- }
-}
-
-function drawField(){
- ctx.clearRect(0,0,700,420);
- ctx.fillStyle="#258b48";
- ctx.fillRect(0,0,700,420);
- ctx.strokeStyle="white";
- ctx.lineWidth=4;
- ctx.strokeRect(10,10,680,400);
- ctx.beginPath();
- ctx.moveTo(350,10);ctx.lineTo(350,410);
- ctx.stroke();
- ctx.beginPath();ctx.arc(350,210,65,0,Math.PI*2);ctx.stroke();
- ctx.strokeRect(10,125,95,170);
- ctx.strokeRect(595,125,95,170);
- ctx.fillStyle="white";
- ctx.font="bold 24px Arial";
- ctx.fillText(scoreBlue+"  -  "+scoreRed,310,40);
-}
-
-function drawPlayer(x,y,color,emoji){
- ctx.fillStyle=color;
- ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
- ctx.font="24px Arial";
- ctx.textAlign="center";
- ctx.fillText(emoji,x,y+8);
-}
-
-function draw(){
- drawField();
- drawPlayer(me.x,me.y,selectedTeam==="red"?"#ff4545":"#348cff","👟");
- for(const id in remotes){
-  const p=remotes[id];
-  drawPlayer(p.x,p.y,"#ff4545","👟");
- }
- if(mode==="solo"){
-  drawPlayer(500,100,"#ff4545","👟");
-  drawPlayer(500,320,"#ff4545","👟");
-  drawPlayer(400,210,"#ff4545","👟");
- }
- ctx.fillStyle="white";
- ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#222";ctx.stroke();
-}
-
-function movePlayer(){
- let dx=0,dy=0;
- if(keys.up)dy--;
- if(keys.down)dy++;
- if(keys.left)dx--;
- if(keys.right)dx++;
- const len=Math.hypot(dx,dy)||1;
- me.x+=dx/len*3.5;
- me.y+=dy/len*3.5;
- me.x=Math.max(25,Math.min(675,me.x));
- me.y=Math.max(25,Math.min(395,me.y));
-}
-
-function moveBall(){
- if(mode==="solo"||isHost){
-  ball.x+=ball.vx;
-  ball.y+=ball.vy;
-  ball.vx*=.985;
-  ball.vy*=.985;
-  if(ball.y<20||ball.y>400)ball.vy*=-.8;
-  if(ball.x<15){
-   scoreRed++;
-   ball={x:350,y:210,vx:0,vy:0};
-  }
-  if(ball.x>685){
-   scoreBlue++;
-   ball={x:350,y:210,vx:0,vy:0};
-  }
-  if(mode==="solo"){
-   const bots=[[500,100],[500,320],[400,210]];
-   bots.forEach(([x,y])=>{
-    if(Math.hypot(ball.x-x,ball.y-y)<28){
-     ball.vx=-2.5;
-     ball.vy=(ball.y-y)*.08;
-    }
-   });
-  }
- }
-}
-
-function kickBall(){
- if(Math.hypot(ball.x-me.x,ball.y-me.y)<55){
-  const angle=Math.atan2(ball.y-me.y,ball.x-me.x);
-  ball.vx=Math.cos(angle)*7;
-  ball.vy=Math.sin(angle)*7;
-  if(mode==="online"&&!isHost&&channel){
-   channel.send({type:"broadcast",event:"kick",payload:{vx:ball.vx,vy:ball.vy}});
-  }
- }
-}
-
-function loop(){
- if(!running)return;
- movePlayer();
- moveBall();
-
- if(mode==="online"&&channel){
-  const now=Date.now();
-  if(now-lastSend>100){
-   lastSend=now;
-   channel.send({type:"broadcast",event:"player",payload:{
-    id:playerId,x:me.x,y:me.y,team:selectedTeam||"blue"
-   }});
-   if(isHost){
-    channel.send({type:"broadcast",event:"ball",payload:ball});
-   }
-  }
-  Object.keys(remotes).forEach(id=>{
-   if(Date.now()-remotes[id].seen>10000)delete remotes[id];
-  });
- }
- draw();
- requestAnimationFrame(loop);
-}
-
-function setKey(name,value){
- keys[name]=value;
-}
-function bindControl(id,name){
- const el=document.getElementById(id);
- el.addEventListener("pointerdown",e=>{
-  e.preventDefault();setKey(name,true);
- });
- ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
-  el.addEventListener(ev,e=>{e.preventDefault();setKey(name,false);});
- });
-}
-bindControl("up","up");
-bindControl("down","down");
-bindControl("left","left");
-bindControl("right","right");
-document.getElementById("kick").addEventListener("pointerdown",e=>{
- e.preventDefault();kickBall();
-});
-
-draw();
-</script>
-</body>
-</html>
+'use strict';
+const $=id=>document.getElementById(id), BASE='https://rjfaairidafqcngbtpso.supabase.co/rest/v1/', KEY='sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr';
+const id=(globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now());
+let mode=1,role='attack',room='',host=false,team=0,active=false,online=false,players=[],roomData=null,polling=false,pollTimer=null,sendTimer=null,started=false,ball={x:0,y:0,vx:0,vy:0},scores=[0,0],bots=[],me={x:0,y:0,angle:0},joy=[0,0],keys={},charge=0,charging=false,last=0,frame=0,shotUntil=0,goalUntil=0,lookId=null,lookX=0,lookY=0,tilt=0,gameToken=0,hostTick=0,ballStamp=0,slot=0;
+const W=22,L=34,GOAL=4, eye=1.65, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function msg(s){$('msg').textContent=s}function screen(s){for(const k of ['modes','online','roles','lobby'])$(k).hidden=k!==s;msg('')}
+function selectRole(r){role=r;$('attack').classList.toggle('sel',r==='attack');$('goal').classList.toggle('sel',r==='goal');$('chosen').textContent='Posição: '+(r==='goal'?'Goleiro':'Atacante')}
+$('attack').onclick=()=>selectRole('attack');$('goal').onclick=()=>selectRole('goal');
+for(let i=1;i<=6;i++){let b=document.createElement('button');b.textContent=i+'P';b.onclick=()=>{mode=i;online=i>1;room='';host=false;if(i===1){screen('roles');selectRole('attack')}else screen('online')};$('modeButtons').append(b)}
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>screen('modes'));
+async function api(path,method='GET',body){let res=await fetch(BASE+path,{method,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation'},...(body!==undefined?{body:JSON.stringify(body)}:{})});if(!res.ok)throw Error('Servidor indisponível ('+res.status+'). Confira a configuração SQL.');let t=await res.text();return t?JSON.parse(t):[]}
+const q=s=>encodeURIComponent(s), rp=()=> 'ss_rooms?code=eq.'+q(room), pp=()=> 'ss_players?room=eq.'+q(room), own=()=>pp()+'&id=eq.'+q(id);
+function codeGen(){let s='';for(let i=0;i<6;i++)s+='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)];return s}
+async function busy(fn){let bs=[...document.querySelectorAll('#menu button')];bs.forEach(b=>b.disabled=true);try{await fn()}catch(e){msg(e.message)}finally{bs.forEach(b=>b.disabled=false)}}
+function nick(){return ($('nick').value.trim()||'Jogador').slice(0,18)}
+async function enter(create){await busy(async()=>{let c=create?codeGen():$('code').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(c))throw Error('Digite o código de 6 caracteres.');room=c;host=create;
+if(create){await api('ss_rooms','POST',{code:room,capacity:mode,host:id,phase:'lobby',ball_x:0,ball_y:0,score_a:0,score_b:0});}else{let rr=await api(rp());if(!rr.length)throw Error('Sala não encontrada.');roomData=rr[0];if(roomData.phase!=='lobby')throw Error('A partida já começou.');mode=roomData.capacity;}
+let list=await api(pp());if(list.length>=mode)throw Error('Sala cheia.');let used=new Set(list.map(p=>p.slot));slot=0;while(used.has(slot))slot++;team=slot%2;
+await api('ss_players','POST',{room,id,slot,team,role:'attack',name:nick(),x:0,y:0,angle:0});screen('roles');selectRole('attack');$('start').textContent='Confirmar posição';});}
+$('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
+$('start').onclick=()=>busy(async()=>{if(!online){startGame();return}await api(own(),'PATCH',{role});screen('lobby');await refresh();clearInterval(pollTimer);pollTimer=setInterval(()=>refresh().catch(e=>msg(e.message)),1300)});
+async function refresh(){if(!room||polling)return;polling=true;try{let [rr,ps]=await Promise.all([api(rp()),api(pp())]);if(!rr.length)throw Error('Sala encerrada.');roomData=rr[0];players=ps;if(!ps.some(p=>p.id===id))throw Error('Você saiu da sala.');if(!active){$('roomTitle').textContent='Sala: '+room;$('lobbyList').textContent=ps.length+'/'+mode+' jogadores\n'+ps.sort((a,b)=>a.slot-b.slot).map(p=>p.name+' — '+(p.role==='goal'?'Goleiro':'Atacante')+' (time '+(p.team+1)+')').join('\n');$('begin').hidden=!host;$('begin').disabled=ps.length<mode;if(roomData.phase==='playing')startGame();}else{if(roomData.phase!=='playing'){endGame('Partida encerrada.');return}if(!host){ball.x=roomData.ball_x;ball.y=roomData.ball_y;scores=[roomData.score_a,roomData.score_b];if(Array.isArray(roomData.bots_state))bots=roomData.bots_state;}}}finally{polling=false}}
+$('begin').onclick=()=>busy(async()=>{let ps=await api(pp());if(ps.length!==mode)throw Error('Aguarde todos os jogadores.');await api(rp(),'PATCH',{phase:'playing'});await refresh()});
+async function leave(){let old=room;clearInterval(pollTimer);clearInterval(sendTimer);active=false;gameToken++;cancelAnimationFrame(frame);$('game').hidden=true;$('menu').hidden=false;room='';started=false;online=false;$('start').textContent='Jogar';screen('modes');if(old){try{if(host)await api('ss_rooms?code=eq.'+q(old),'DELETE');else await api('ss_players?room=eq.'+q(old)+'&id=eq.'+q(id),'DELETE')}catch(e){msg(e.message)}}host=false}
+$('quit').onclick=leave;$('exit').onclick=leave;
+// Teams: 1P: 2 bots each; 2P: 2 each; 3P: 2 humans+1 bot vs 1 human+2 bots;
+// 4P: 1 bot each; 5P: 2 humans+1 bot vs 3 humans; 6P: no bots.
+function teamSlot(s){if(mode===3||mode===5)return s<2?0:1;return s%2}
+function botCounts(){return mode===1?[2,3]:mode===2?[2,2]:mode===3?[1,2]:mode===4?[1,1]:mode===5?[1,0]:[0,0]}
+function spawn(t,r,i=0){return {x:r==='goal'?0:(i%3-1)*4,y:(t===0?-1:1)*(r==='goal'?L-2:12+i%2*3),angle:t===0?0:Math.PI}}
+function setup(){team=online?teamSlot(slot):0;me={...spawn(team,role,slot)};ball={x:0,y:0,vx:0,vy:0};scores=[0,0];bots=[];let counts=botCounts();for(let t=0;t<2;t++){for(let i=0;i<counts[t];i++){let r=(i===0&&(t===1||role!=='goal'))?'goal':'attack';bots.push({...spawn(t,r,i+1),team:t,role:r,bot:true,name:r==='goal'?'Goleiro':'Bot',think:0})}}}
+function startGame(){if(active)return;setup();active=true;started=true;tilt=0;charging=false;charge=0;joy=[0,0];keys={};$('menu').hidden=true;$('game').hidden=false;last=performance.now();let token=++gameToken;frame=requestAnimationFrame(t=>loop(t,token));if(online){clearInterval(sendTimer);sendTimer=setInterval(sync,150);sync()}}
+function endGame(s){leave().then(()=>msg(s))}
+let sending=false;
+async function sync(){if(!active||!online||sending||!room)return;sending=true;let token=gameToken;try{await api(own(),'PATCH',{x:me.x,y:me.y,angle:me.angle,team,role,updated_at:new Date().toISOString()});if(host&&active&&token===gameToken){await api(rp(),'PATCH',{ball_x:ball.x,ball_y:ball.y,score_a:scores[0],score_b:scores[1],bots_state:bots})}}catch(e){$('hud').textContent='Sem conexão';}finally{sending=false}}
+function allActors(){let others=online?players.filter(p=>p.id!==id).map(p=>({...p,team:teamSlot(p.slot)})):[];return [...bots,...others]}
+function resetBall(){ball={x:0,y:0,vx:0,vy:0};goalUntil=performance.now()+1300}
+function goal(t){scores[t]++;resetBall()}
+function kickBall(actor,power){if(dist(actor,ball)>3.1)return;let a=actor.angle||0;ball.vx=Math.sin(a)*power;ball.vy=Math.cos(a)*power}
+function physics(dt){let b=ball;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.975,dt*60);b.vy*=Math.pow(.975,dt*60);if(Math.abs(b.x)>W){b.x=clamp(b.x,-W,W);b.vx*=-.65}if(Math.abs(b.y)>L){if(Math.abs(b.x)<GOAL){goal(b.y>0?0:1);return}b.y=clamp(b.y,-L,L);b.vy*=-.65}}
+function moveActor(a,dx,dy,dt,speed){let n=Math.hypot(dx,dy)||1;let nx=clamp(a.x+dx/n*speed*dt,-W+.5,W-.5),ny=clamp(a.y+dy/n*speed*dt,-L+.5,L-.5);for(let p of allActors()){if(p===a)continue;let d=Math.hypot(nx-p.x,ny-p.y);if(d<.85&&d>.001){nx=p.x+(nx-p.x)*.85/d;ny=p.y+(ny-p.y)*.85/d}}a.x=clamp(nx,-W+.5,W-.5);a.y=clamp(ny,-L+.5,L-.5)}
+function botAI(dt){for(let b of bots){let target;if(b.role==='goal'){target={x:clamp(ball.x,-GOAL+1,GOAL-1),y:b.team===0?-L+2:L-2}}else{target={x:ball.x,y:ball.y};if(dist(b,ball)<1.7){b.angle=b.team===0?0:Math.PI;kickBall(b,12+Math.random()*5)}}let dx=target.x-b.x,dy=target.y-b.y;if(Math.hypot(dx,dy)>.3){b.angle=Math.atan2(dx,dy);moveActor(b,dx,dy,dt,b.role==='goal'?4:3.7)}}}
+function loop(t,token){if(!active||token!==gameToken)return;let dt=Math.min(.05,(t-last)/1000||0);last=t;let x=joy[0]+(keys.d?1:0)-(keys.a?1:0),y=-joy[1]+(keys.w?1:0)-(keys.s?1:0);let len=Math.hypot(x,y);if(len>0){let dx=Math.sin(me.angle)*y+Math.cos(me.angle)*x,dy=Math.cos(me.angle)*y-Math.sin(me.angle)*x;moveActor(me,dx,dy,dt,role==='goal'?5:6)}if(keys.arrowleft)me.angle-=dt*2;if(keys.arrowright)me.angle+=dt*2;if(charging){charge=Math.min(1,charge+dt*.65);$('fill').style.width=(charge*100)+'%';$('shoot').classList.toggle('charged',charge>=.99)}if(!online||host){if(t>goalUntil&&(!charging||online)){botAI(dt);physics(dt);if(dist(me,ball)<.8&&!charging){ball.vx+=Math.sin(me.angle)*dt*2;ball.vy+=Math.cos(me.angle)*dt*2}}}draw();$('hud').textContent='Time 1  '+scores[0]+' × '+scores[1]+'  Time 2'+(online?' · '+room:' · Solo');frame=requestAnimationFrame(t=>loop(t,token))}
+// Perspective renderer: 3D world projected into the player's eye-level camera.
+const cv=$('field'),ctx=cv.getContext('2d');let sw=0,sh=0,f=0,faces=[];
+function project(p){let dx=p[0]-me.x,dy=p[1]-me.y,s=Math.sin(me.angle),c=Math.cos(me.angle),z=dx*s+dy*c,x=dx*c-dy*s;return [sw/2+x*f/z,sh/2-(p[2]-eye)*f/z,z]}
+function poly(points,color,stroke){let s=Math.sin(me.angle),c=Math.cos(me.angle);let arr=points.map(p=>{let dx=p[0]-me.x,dy=p[1]-me.y;let z=dx*s+dy*c,h=p[2]-eye;return [dx*c-dy*s,z*Math.cos(tilt)+h*Math.sin(tilt),eye+h*Math.cos(tilt)-z*Math.sin(tilt)]});let out=[];for(let i=0;i<arr.length;i++){let a=arr[i],b=arr[(i+1)%arr.length],ia=a[1]>.12,ib=b[1]>.12;if(ia)out.push(a);if(ia!==ib){let k=(.12-a[1])/(b[1]-a[1]);out.push([a[0]+k*(b[0]-a[0]),.12,a[2]+k*(b[2]-a[2])])}}if(out.length<3)return;let depth=out.reduce((v,p)=>v+p[1],0)/out.length;faces.push({pts:out.map(p=>[sw/2+p[0]*f/p[1],sh/2-(p[2]-eye)*f/p[1]]),depth,color,stroke})}
+function ground(x1,y1,x2,y2,z,col){poly([[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z]],col)}
+function line(x1,y1,x2,y2,w,col,z=.025){let dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1,ox=-dy/d*w/2,oy=dx/d*w/2;poly([[x1+ox,y1+oy,z],[x2+ox,y2+oy,z],[x2-ox,y2-oy,z],[x1-ox,y1-oy,z]],col)}
+function box(x,y,z,w,d,h,col){let a=x-w/2,b=x+w/2,c=y-d/2,e=y+d/2;poly([[a,c,z+h],[b,c,z+h],[b,e,z+h],[a,e,z+h]],col);poly([[a,c,z],[b,c,z],[b,c,z+h],[a,c,z+h]],col);poly([[a,e,z],[b,e,z],[b,e,z+h],[a,e,z+h]],col);poly([[a,c,z],[a,e,z],[a,e,z+h],[a,c,z+h]],col);poly([[b,c,z],[b,e,z],[b,e,z+h],[b,c,z+h]],col)}
+function ring(x,y,r,col){for(let i=0;i<40;i++){let a=i*Math.PI/20,b=(i+1)*Math.PI/20;line(x+Math.cos(a)*r,y+Math.sin(a)*r,x+Math.cos(b)*r,y+Math.sin(b)*r,.09,col)}}
+function actor(a){let t=a.team,shirt=t===0?'#e9b92e':'#2867df',skin='#b7794d',shoe=t===0?'#f6e9b5':'#9ac2ff';if(a.role==='goal')shirt=t===0?'#ed6b32':'#913fbe';ground(a.x-.45,a.y-.3,a.x+.45,a.y+.3,.04,'#315f32');box(a.x-.2,a.y,.08,.25,.38,.65,'#30364a');box(a.x+.2,a.y,.08,.25,.38,.65,'#30364a');box(a.x-.2,a.y,.02,.32,.52,.18,shoe);box(a.x+.2,a.y,.02,.32,.52,.18,shoe);box(a.x,a.y,.7,.72,.42,.68,shirt);box(a.x-.47,a.y,.75,.2,.28,.57,shirt);box(a.x+.47,a.y,.75,.2,.28,.57,shirt);box(a.x,a.y,1.4,.43,.4,.43,skin);box(a.x,a.y,1.78,.45,.42,.13,'#382a23')}
+function draw(){let rect=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);sw=rect.width;sh=rect.height;if(cv.width!==Math.round(sw*dpr)||cv.height!==Math.round(sh*dpr)){cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);f=sh*.8;let sky=ctx.createLinearGradient(0,0,0,sh*.55);sky.addColorStop(0,'#70b5ed');sky.addColorStop(1,'#d6efff');ctx.fillStyle=sky;ctx.fillRect(0,0,sw,sh);ctx.fillStyle='#5eaa53';ctx.fillRect(0,sh/2,sw,sh/2);faces=[];
+// field stripes and boundary, stands and goal frames
+for(let i=0;i<12;i++){let y=-L+i*(2*L/12);ground(-W,y,W,y+2*L/12,0,i%2?'#68ad54':'#76bb60')}
+let white='#f5f6df';line(-W,-L,W,-L,.16,white);line(-W,L,W,L,.16,white);line(-W,-L,-W,L,.16,white);line(W,-L,W,L,.16,white);line(-W,0,W,0,.12,white);ring(0,0,4,white);
+for(let t of [-1,1]){let y=t*L;line(-8,y,-8,y-t*6,.13,white);line(8,y,8,y-t*6,.13,white);line(-8,y-t*6,8,y-t*6,.13,white);for(let i=0;i<4;i++){let yy=t*(L+2+i*1.2);ground(-W-5,yy,W+5,yy+t*1.2,.2+i*.55,i%2?'#7e8e98':'#9aaab1')}box(-GOAL,y,0,.18,.18,2.5,white);box(GOAL,y,0,.18,.18,2.5,white);box(0,y,2.4,GOAL*2,.18,.18,white);for(let k=0;k<=8;k++){let x=-GOAL+k;poly([[x,y+t*.7,0],[x+.025,y+t*.7,0],[x+.025,y+t*.7,2.4],[x,y+t*.7,2.4]],'#d6e2dd99')}}
+for(let a of allActors())actor(a);let b=ball;ground(b.x-.32,b.y-.25,b.x+.32,b.y+.25,.03,'#436d39');box(b.x,b.y,.05,.43,.43,.43,'#fff');box(b.x,b.y,.23,.17,.45,.12,'#242424');faces.sort((a,b)=>b.depth-a.depth);for(let p of faces){ctx.beginPath();p.pts.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.closePath();ctx.fillStyle=p.color;ctx.fill()}if(performance.now()<goalUntil){ctx.fillStyle='#fff';ctx.font='bold 36px system-ui';ctx.textAlign='center';ctx.fillText('GOL!',sw/2,sh*.3)}
+// first-person shoe at the bottom of the screen
+ctx.fillStyle=team===0?'#e9b92e':'#2867df';ctx.beginPath();ctx.ellipse(sw*.56,sh*1.02,sw*.07,sh*.12,0,0,Math.PI*2);ctx.fill();}
+function setJoy(e){let r=$('pad').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,lim=r.width*.32,d=Math.hypot(x,y)||1;if(d>lim){x*=lim/d;y*=lim/d}joy=[x/lim,y/lim];$('knob').style.transform=`translate(${x}px,${y}px)`}
+let padId=null;$('pad').onpointerdown=e=>{padId=e.pointerId;$('pad').setPointerCapture(e.pointerId);setJoy(e)};$('pad').onpointermove=e=>{if(e.pointerId===padId)setJoy(e)};function padEnd(e){if(e.pointerId===padId){padId=null;joy=[0,0];$('knob').style.transform=''}}$('pad').onpointerup=padEnd;$('pad').onpointercancel=padEnd;
+cv.onpointerdown=e=>{if(lookId!==null)return;lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(e.pointerId===lookId){me.angle+=(e.clientX-lookX)*.008;tilt=clamp(tilt+(e.clientY-lookY)*.004,-.65,.65);lookX=e.clientX;lookY=e.clientY}};cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===lookId)lookId=null};
+function fire(){if(!charging)return;let p=charge;charging=false;charge=0;$('fill').style.width='0';$('shoot').classList.remove('charged');if(dist(me,ball)>3.1)return;let power=p>=.99?28:8+p*16;if(Math.random()<.01){let target=team===0?L+1:-L-1;me.angle=Math.atan2(-me.x,target-me.y);power=28;}if(online&&!host){ // send kick request through player state
+api(own(),'PATCH',{kick_at:new Date().toISOString(),kick_power:power,angle:me.angle,x:me.x,y:me.y}).catch(()=>{});
+}else kickBall(me,power)}
+$('shoot').onpointerdown=e=>{e.preventDefault();$('shoot').setPointerCapture(e.pointerId);charging=true;charge=0};$('shoot').onpointerup=e=>{e.preventDefault();fire()};$('shoot').onpointercancel=()=>{charging=false;charge=0};
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(active&&k===' '&&!charging){e.preventDefault();charging=true;charge=0}});window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();keys[k]=false;if(active&&k===' ')fire()});window.addEventListener('blur',()=>{keys={};joy=[0,0];charging=false});
+// Host processes remote kicks and sends authoritative ball state.
+let seenKicks=new Map();const oldRefresh=refresh;refresh=async function(){await oldRefresh();if(active&&host){for(let p of players){if(p.id===id||!p.kick_at||seenKicks.get(p.id)===p.kick_at)continue;seenKicks.set(p.id,p.kick_at);kickBall(p,clamp(p.kick_power||8,8,28))}}};
+</script></body></html>
