@@ -15,7 +15,7 @@ button{background:#b9ff65;color:#142b29;font-weight:bold;cursor:pointer}
 input,select{width:100%;margin:5px 0}
 #roles{display:flex;gap:8px}#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #modes button{background:#29455e;color:white}#modes .sel{background:#b9ff65;color:#142b29}
-#play,#createRoom,#joinRoom{width:100%;margin-top:8px}
+#createRoom,#joinRoom{width:100%;margin-top:8px}
 #hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}
 #hud button{pointer-events:auto;background:#173047;color:white;padding:8px}
 #score{background:#14283bcc;border-radius:10px;padding:8px 15px}
@@ -36,7 +36,7 @@ small{color:#b9cddd}#authBox{border:1px solid #d7bd55;border-radius:14px;padding
 <div id="stick"><div id="knob"></div></div><div id="kick">CHUTE</div>
 <section id="menu"><main>
 <h1>⚽ Sapato Soccer BR</h1><p>Campo 3D · Multijogador online em teste</p>
-<section id="authBox">
+<section id="authBox" hidden>
 <h3 style="margin:0;color:#ffe071">👑 Conta OWNER</h3>
 <p style="margin:6px 0">Entre com sua conta para liberar a coroa e o uniforme amarelo do Brasil nº 10.</p>
 <input id="authEmail" type="email" autocomplete="username" placeholder="E-mail da conta OWNER" value="joaotutucara@gmail.com">
@@ -52,9 +52,9 @@ small{color:#b9cddd}#authBox{border:1px solid #d7bd55;border-radius:14px;padding
 <p>Cor do cabelo</p><select id="hairColor"><option value="#402c25">Castanho</option><option value="#20202a">Preto</option><option value="#e6b45c">Loiro</option></select><button id="avatarDone">Concluir</button></div>
 <p><b>Posição</b></p><div id="roles"><button type="button" data-role="linha">⚽ Jogador</button><button type="button" data-role="gol">🧤 Goleiro</button></div>
 <p><b>Jogo local com bots</b></p><div id="modes"></div>
-<button id="play">JOGAR COM BOTS</button>
+
 <section id="online"><h3 style="margin:0;color:#b9ff65">🌐 JOGAR ONLINE</h3>
-<input id="tag" placeholder="Seu nome" maxlength="20">
+<input id="tag" placeholder="Seu apelido" maxlength="20">
 <button id="createRoom">CRIAR SALA</button>
 <input id="roomCode" placeholder="CÓDIGO DA SALA" maxlength="6">
 <button id="joinRoom">ENTRAR NA SALA</button>
@@ -74,7 +74,6 @@ for(let i=1;i<=6;i++){let b=document.createElement('button');b.textContent=i+'P'
 $('avatarBtn').onclick=()=>{$('avatarPanel').hidden=!$('avatarPanel').hidden};$('avatarDone').onclick=()=>{$('avatarPanel').hidden=true};
 function reset(){me={id:onlineId||'local',x:0,z:role==="gol"?-16.5:-8,team:0,role,phase:0,owner:isOwner,name:$('tag').value.trim()||(isOwner?'joaotutucaraofc':'Jogador')};players=[me];for(let i=0;i<5;i++){let team=i<2?0:1,j=i<2?i:i-2;players.push({x:team?[-6,0,6][j]:[-5,5][j],z:team?[6,10,6][j]:-4,team,phase:i*2,bot:true})}ball={x:0,z:0,vx:0,vz:0};yaw=0;pitch=0;joy={x:0,y:0};}
 function startGame(isOnline){reset();updateOwnerUI();score=[0,0];$('score').textContent='0 × 0';running=true;$('menu').style.display='none';$('hud').hidden=false;$('hud').style.display='flex';$('hint').hidden=false;$('stick').style.display='block';$('kick').style.display='grid';}
-$('play').onclick=()=>{leaveOnline();startGame(false)};
 $('back').onclick=()=>{running=false;leaveOnline();$('menu').style.display='grid';$('hud').style.display='none';$('hint').hidden=true;$('stick').style.display='none';$('kick').style.display='none';joy={x:0,y:0};stickId=lookId=null};
 function stick(e){let r=$('stick').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.max(1,Math.hypot(x,y)/35);x/=n;y/=n;joy={x:x/35,y:-y/35};$('knob').style.transform=`translate(${x}px,${y}px)`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);stick(e)};$('stick').onpointermove=e=>{if(e.pointerId===stickId)stick(e)};
@@ -139,7 +138,12 @@ function ensureSupabase(){
  if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  return supabaseClient;
 }
+function nicknameRequestsOwner(){
+ const nick=($('tag').value||'').trim().toLowerCase();
+ return nick==='joaotutucarayt'||nick==='joaotutucaraofc';
+}
 function updateOwnerUI(){
+ $('authBox').hidden=!nicknameRequestsOwner();
  $('authLogout').hidden=!authUser;
  $('authLogin').hidden=!!authUser;
  $('authEmail').hidden=!!authUser;
