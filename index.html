@@ -1,242 +1,157 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Sapato Soccer V12</title><style>*{box-sizing:border-box}body{margin:0;background:#101d32;color:white;font:16px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}#menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(145deg,#10223c,#126b64);padding:20px;display:grid;place-items:center}main{width:min(420px,100%);padding:22px;background:#142d46;border:1px solid #547588;border-radius:24px}h1{margin:0;font-size:34px;color:#b9ff65}p{color:#d4e5ef}button,input{font:inherit;border:0;border-radius:12px;padding:12px}button{background:#b9ff65;color:#142b29;font-weight:bold;cursor:pointer}input{width:100%;margin:6px 0}#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#modes button{background:#29455e;color:white}#modes .sel{background:#b9ff65;color:#142b29}#play{width:100%;margin-top:14px}#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}#hud button{pointer-events:auto;background:#173047;color:white;padding:8px}#score{background:#14283bcc;border-radius:10px;padding:8px 15px}#stick,#kick{position:fixed;touch-action:none;user-select:none;display:none}#stick{width:110px;height:110px;bottom:22px;left:20px;border:2px solid #ffffff88;border-radius:50%;background:#10233855}#knob{position:absolute;width:42px;height:42px;left:32px;top:32px;border-radius:50%;background:#d5eaffbb}#kick{right:22px;bottom:26px;border-radius:50%;width:76px;height:76px;background:#b9ff65cc;color:#173047;display:none;place-items:center;font-weight:bold}#account{display:none}small{color:#b9cddd}#hint{position:fixed;top:55px;left:50%;transform:translateX(-50%);font-size:12px;background:#14283baa;padding:5px 10px;border-radius:8px;pointer-events:none}[hidden]{display:none!important}</style><canvas id="game"></canvas><div id="hud" hidden><span id="score">0 × 0</span><div><button id="cam">Câmera: 1ª pessoa</button> <button id="back">Menu</button></div></div><div id="hint" hidden>Arraste para olhar • analógico para andar</div><div id="stick"><div id="knob"></div></div><div id="kick">CHUTE</div><section id="menu"><main><h1>⚽ Sapato Soccer</h1><p>Versão 12 · Campo 3D</p><button id="avatarBtn" type="button">👟 Mudar avatar</button><div id="avatarPanel" hidden><p>Cor do corpo de sapato</p><select id="shoeColor"><option value="#267ce5">Azul</option><option value="#e84b50">Vermelho</option><option value="#37ad65">Verde</option><option value="#a46be0">Roxo</option></select><p>Cor da pele</p><select id="skinColor"><option value="#e9ac78">Clara</option><option value="#bb784c">Média</option><option value="#75452e">Escura</option></select><p>Cor do cabelo</p><select id="hairColor"><option value="#402c25">Castanho</option><option value="#20202a">Preto</option><option value="#e6b45c">Loiro</option></select><button id="avatarDone">Concluir</button></div><p><b>Posição</b></p><div id="roles"><button type="button" data-role="linha">⚽ Jogador</button> <button type="button" data-role="gol">🧤 Goleiro</button></div><p><b>Quantidade de jogadores</b></p><div id="modes"></div><div id="account"><p>Perfil local de teste</p><input id="tag" placeholder="Gamertag" maxlength="20"><input id="email" placeholder="E-mail (opcional)" type="email"><small>Multijogador por Wi-Fi ainda não disponível. Este teste usa bots.</small></div><button id="play">JOGAR</button><p><small>Os outros jogadores são bots. 2P a 6P ainda não conectam aparelhos pelo Wi-Fi.</small></p></main></section><script>
-let role="linha";document.querySelectorAll("[data-role]").forEach(b=>{b.onclick=()=>{role=b.dataset.role;document.querySelectorAll("[data-role]").forEach(x=>x.style.outline=x===b?"3px solid white":"none")}});document.querySelector("[data-role=linha]").click();
-const $=id=>document.getElementById(id), c=$('game'),ctx=c.getContext('2d');let third=false;let W,H,mode=1,running=false,players=[],ball,me,yaw=0,pitch=0,score=[0,0],joy={x:0,y:0},stickId=null,lookId=null,lastX=0,lastY=0,faces=[],time=0,prev=0;
-function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
-for(let i=1;i<=6;i++){let b=document.createElement('button');b.textContent=i+'P';b.onclick=()=>{mode=i;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('sel',x===b));$('account').style.display=i===1?'none':'block'};$('modes').append(b);if(i===1)b.className='sel'}
-$('avatarBtn').onclick=()=>{$('avatarPanel').hidden=!$('avatarPanel').hidden};$('avatarDone').onclick=()=>{$('avatarPanel').hidden=true};
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sapato Soccer BR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d32;color:white;font:16px system-ui;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+#menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(145deg,#10223c,#126b64);padding:16px;display:grid;place-items:center}
+main{width:min(440px,100%);padding:20px;background:#142d46;border:1px solid #547588;border-radius:24px}
+h1{margin:0;font-size:32px;color:#b9ff65}p{color:#d4e5ef}
+button,input,select{font:inherit;border:0;border-radius:12px;padding:12px}
+button{background:#b9ff65;color:#142b29;font-weight:bold;cursor:pointer}
+input,select{width:100%;margin:5px 0}
+#roles{display:flex;gap:8px}#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#modes button{background:#29455e;color:white}#modes .sel{background:#b9ff65;color:#142b29}
+#play,#createRoom,#joinRoom{width:100%;margin-top:8px}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}
+#hud button{pointer-events:auto;background:#173047;color:white;padding:8px}
+#score{background:#14283bcc;border-radius:10px;padding:8px 15px}
+#stick,#kick{position:fixed;touch-action:none;user-select:none;display:none}
+#stick{width:110px;height:110px;bottom:22px;left:20px;border:2px solid #ffffff88;border-radius:50%;background:#10233855}
+#knob{position:absolute;width:42px;height:42px;left:32px;top:32px;border-radius:50%;background:#d5eaffbb}
+#kick{right:22px;bottom:26px;border-radius:50%;width:76px;height:76px;background:#b9ff65cc;color:#173047;display:none;place-items:center;font-weight:bold}
+#hint{position:fixed;top:55px;left:50%;transform:translateX(-50%);font-size:12px;background:#14283baa;padding:5px 10px;border-radius:8px;pointer-events:none}
+#online{border:1px solid #6d9a9b;border-radius:14px;padding:12px;margin-top:14px;background:#0d2438}
+#onlineStatus{font-size:13px;margin-bottom:0}#roomCode{letter-spacing:4px;text-align:center;text-transform:uppercase;font-weight:bold}
+small{color:#b9cddd}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" hidden><span id="score">0 × 0</span><div><button id="cam">Câmera: 1ª pessoa</button> <button id="back">Menu</button></div></div>
+<div id="hint" hidden>Arraste para olhar • analógico para andar</div>
+<div id="stick"><div id="knob"></div></div><div id="kick">CHUTE</div>
+<section id="menu"><main>
+<h1>⚽ Sapato Soccer BR</h1><p>Campo 3D · Multijogador online em teste</p>
+<button id="avatarBtn" type="button">👟 Mudar avatar</button>
+<div id="avatarPanel" hidden><p>Cor do corpo de sapato</p>
+<select id="shoeColor"><option value="#267ce5">Azul</option><option value="#e84b50">Vermelho</option><option value="#37ad65">Verde</option><option value="#a46be0">Roxo</option></select>
+<p>Cor da pele</p><select id="skinColor"><option value="#e9ac78">Clara</option><option value="#bb784c">Média</option><option value="#75452e">Escura</option></select>
+<p>Cor do cabelo</p><select id="hairColor"><option value="#402c25">Castanho</option><option value="#20202a">Preto</option><option value="#e6b45c">Loiro</option></select><button id="avatarDone">Concluir</button></div>
+<p><b>Posição</b></p><div id="roles"><button type="button" data-role="linha">⚽ Jogador</button><button type="button" data-role="gol">🧤 Goleiro</button></div>
+<p><b>Jogo local com bots</b></p><div id="modes"></div>
+<button id="play">JOGAR COM BOTS</button>
+<section id="online"><h3 style="margin:0;color:#b9ff65">🌐 JOGAR ONLINE</h3>
+<input id="tag" placeholder="Seu nome" maxlength="20">
+<button id="createRoom">CRIAR SALA</button>
+<input id="roomCode" placeholder="CÓDIGO DA SALA" maxlength="6">
+<button id="joinRoom">ENTRAR NA SALA</button>
+<p id="roomDisplay" style="color:#b9ff65;font-weight:bold"></p>
+<p id="onlineStatus">Crie uma sala e envie o código ao seu amigo, ou digite o código dele.</p></section>
+</main></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), c=$('game'),ctx=c.getContext('2d');
+let role="linha",third=false,W,H,mode=1,running=false,players=[],remotePlayers={},ball,me,yaw=0,pitch=0,score=[0,0],joy={x:0,y:0},stickId=null,lookId=null,lastX=0,lastY=0,faces=[],time=0,prev=0;
 const sin=Math.sin,cos=Math.cos,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function reset(){me={x:0,z:role==="gol"?-16.5:-8,team:0,role};players=[me];for(let i=0;i<5;i++){let team=i<2?0:1,j=i<2?i:i-2;players.push({x:team?[-6,0,6][j]:[-5,5][j],z:team?[6,10,6][j]:-4,team,phase:i*2})}ball={x:0,z:0,vx:0,vz:0};yaw=0;pitch=0;joy={x:0,y:0};}
-$('play').onclick=()=>{if(mode>1&&!$('tag').value.trim()){$('tag').focus();return}reset();score=[0,0];running=true;$('menu').style.display='none';$('hud').hidden=false;$('hud').style.display='flex';$('hint').hidden=false;$('stick').style.display='block';$('kick').style.display='grid';};$('back').onclick=()=>{running=false;$('menu').style.display='grid';$('hud').style.display='none';$('hint').hidden=true;$('stick').style.display='none';$('kick').style.display='none';joy={x:0,y:0};stickId=lookId=null};
+document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{role=b.dataset.role;document.querySelectorAll("[data-role]").forEach(x=>x.style.outline=x===b?"3px solid white":"none")});
+document.querySelector("[data-role=linha]").click();
+function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+for(let i=1;i<=6;i++){let b=document.createElement('button');b.textContent=i+'P';b.onclick=()=>{mode=i;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('sel',x===b))};$('modes').append(b);if(i===1)b.className='sel'}
+$('avatarBtn').onclick=()=>{$('avatarPanel').hidden=!$('avatarPanel').hidden};$('avatarDone').onclick=()=>{$('avatarPanel').hidden=true};
+function reset(){me={id:onlineId||'local',x:0,z:role==="gol"?-16.5:-8,team:0,role,phase:0};players=[me];for(let i=0;i<5;i++){let team=i<2?0:1,j=i<2?i:i-2;players.push({x:team?[-6,0,6][j]:[-5,5][j],z:team?[6,10,6][j]:-4,team,phase:i*2,bot:true})}ball={x:0,z:0,vx:0,vz:0};yaw=0;pitch=0;joy={x:0,y:0};}
+function startGame(isOnline){reset();score=[0,0];$('score').textContent='0 × 0';running=true;$('menu').style.display='none';$('hud').hidden=false;$('hud').style.display='flex';$('hint').hidden=false;$('stick').style.display='block';$('kick').style.display='grid';}
+$('play').onclick=()=>{leaveOnline();startGame(false)};
+$('back').onclick=()=>{running=false;leaveOnline();$('menu').style.display='grid';$('hud').style.display='none';$('hint').hidden=true;$('stick').style.display='none';$('kick').style.display='none';joy={x:0,y:0};stickId=lookId=null};
 function stick(e){let r=$('stick').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.max(1,Math.hypot(x,y)/35);x/=n;y/=n;joy={x:x/35,y:-y/35};$('knob').style.transform=`translate(${x}px,${y}px)`}
-$('stick').onpointerdown=e=>{stickId=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);stick(e)};$('stick').onpointermove=e=>{if(e.pointerId===stickId)stick(e)};function stop(e){if(e.pointerId===stickId){stickId=null;joy={x:0,y:0};$('knob').style.transform=''}}$('stick').onpointerup=stop;$('stick').onpointercancel=stop;
-c.onpointerdown=e=>{if(!running)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(e.pointerId!==lookId)return;yaw+=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,-.65,.65);lastX=e.clientX;lastY=e.clientY};c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===lookId)lookId=null};
-function shoot(){if(dist(me,ball)<2.8){ball.vx=sin(yaw)*13;ball.vz=cos(yaw)*13}}$('kick').onpointerdown=e=>{e.preventDefault();shoot()};
-// Camera coordinates: forward is +Z; positive yaw turns right.
+$('stick').onpointerdown=e=>{stickId=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);stick(e)};$('stick').onpointermove=e=>{if(e.pointerId===stickId)stick(e)};
+function stop(e){if(e.pointerId===stickId){stickId=null;joy={x:0,y:0};$('knob').style.transform=''}}$('stick').onpointerup=stop;$('stick').onpointercancel=stop;
+c.onpointerdown=e=>{if(!running)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(e.pointerId!==lookId)return;yaw+=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,-.65,.65);lastX=e.clientX;lastY=e.clientY};
+c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===lookId)lookId=null};
+function shoot(){if(dist(me,ball)<2.8){ball.vx=sin(yaw)*13;ball.vz=cos(yaw)*13;if(onlineChannel&&onlineReady)sendOnline('kick',{x:ball.x,z:ball.z,vx:ball.vx,vz:ball.vz})}}
+$('kick').onpointerdown=e=>{e.preventDefault();shoot()};
 $('cam').onclick=()=>{third=!third;$('cam').textContent=third?'Câmera: 3ª pessoa':'Câmera: 1ª pessoa'};
 function camera(){return {x:me.x-(third?3.8:0)*sin(yaw),z:me.z-(third?3.8:0)*cos(yaw),h:third?2.65:1.65}}
 function transform(p){let cam=camera(),dx=p[0]-cam.x,dz=p[2]-cam.z,xx=dx*cos(yaw)-dz*sin(yaw),zz=dx*sin(yaw)+dz*cos(yaw),yy=p[1]-cam.h;return [xx,yy*cos(pitch)-zz*sin(pitch),zz*cos(pitch)+yy*sin(pitch)]}
 function poly(v,color){let q=v.map(transform),out=[],near=.16;for(let i=0;i<q.length;i++){let a=q[i],b=q[(i+1)%q.length],ai=a[2]>=near,bi=b[2]>=near;if(ai)out.push(a);if(ai!==bi){let t=(near-a[2])/(b[2]-a[2]);out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),near])}}if(out.length<3)return;let f=Math.min(W,H)*.9;let pts=out.map(p=>[W/2+p[0]*f/p[2],H*.5-p[1]*f/p[2],p[2]]);faces.push({pts,color,z:out.reduce((s,p)=>s+p[2],0)/out.length})}
 function shade(hex,k){let n=parseInt(hex.slice(1),16);return `rgb(${clamp((n>>16)*k,0,255)|0},${clamp(((n>>8)&255)*k,0,255)|0},${clamp((n&255)*k,0,255)|0})`}
-function box(x,y,z,w,h,d,col,rot=0){let pts=[];for(let a of [-1,1])for(let b of [0,1])for(let c of [-1,1]){let u=a*w/2,v=c*d/2;pts.push([x+u*cos(rot)+v*sin(rot),y+b*h,z-u*sin(rot)+v*cos(rot)])}let sides=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];sides.forEach((s,i)=>poly(s.map(j=>pts[j]),shade(col,[.72,.88,.65,1,.58,1.12][i])))}
-function orb(x,y,z,rx,ry,rz,col){let rings=[];for(let i=0;i<=6;i++){let a=-Math.PI/2+i*Math.PI/6;let ring=[];for(let j=0;j<10;j++){let b=j*2*Math.PI/10;ring.push([x+rx*cos(a)*sin(b),y+ry*sin(a),z+rz*cos(a)*cos(b)])}rings.push(ring)}for(let i=0;i<6;i++)for(let j=0;j<10;j++){let k=(j+1)%10;poly([rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]],shade(col,.72+.24*(i/6)+.1*cos(j*.63)))}}
+function box(x,y,z,w,h,d,col,rot=0){let pts=[];for(let a of [-1,1])for(let b of [0,1])for(let cc of [-1,1]){let u=a*w/2,v=cc*d/2;pts.push([x+u*cos(rot)+v*sin(rot),y+b*h,z-u*sin(rot)+v*cos(rot)])}let sides=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];sides.forEach((s,i)=>poly(s.map(j=>pts[j]),shade(col,[.72,.88,.65,1,.58,1.12][i])))}
+function orb(x,y,z,rx,ry,rz,col){let rings=[];for(let i=0;i<=6;i++){let a=-Math.PI/2+i*Math.PI/6,ring=[];for(let j=0;j<10;j++){let b=j*2*Math.PI/10;ring.push([x+rx*cos(a)*sin(b),y+ry*sin(a),z+rz*cos(a)*cos(b)])}rings.push(ring)}for(let i=0;i<6;i++)for(let j=0;j<10;j++){let k=(j+1)%10;poly([rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]],shade(col,.72+.24*(i/6)+.1*cos(j*.63)))}}
 function player(p){let x=p.x,z=p.z,ang=p.team?Math.PI:0,t=time*7+(p.phase||0),s=sin(t)*.09,shoe=p.team?'#e84b50':'#267ce5',sole='#f3f1df',dark='#18263c',skin=p===me?$('skinColor').value:'#e9ac78',hair=p===me?$('hairColor').value:'#402c25';if(p===me)shoe=$('shoeColor').value;
 function pos(lx,y,lz){return [x+lx*cos(ang)+lz*sin(ang),y,z-lx*sin(ang)+lz*cos(ang)]}
 function part(lx,y,lz,w,h,d,col){let q=pos(lx,y,lz);box(q[0],q[1],q[2],w,h,d,col,ang)}
 function ballpart(lx,y,lz,rx,ry,rz,col){let q=pos(lx,y,lz);orb(q[0],q[1],q[2],rx,ry,rz,col)}
-// Corpo inteiro em formato de chuteira: sola, calcanhar, bico e cadarços.
 for(let side of [-1,1]){let a=side*.16,step=s*side;part(a,.02,step+.06,.24,.07,.43,sole);ballpart(a,.13,step+.06,.12,.10,.22,shoe);part(a,.22,step,.13,.28,.14,'#e9eff5');part(a,.49,step,.19,.24,.21,dark);part(side*.40,.91,-step,.15,.24,.18,shoe);ballpart(side*.41,.86,-step,.095,.11,.09,skin)}
 part(0,.69,.03,.62,.09,.78,sole);ballpart(0,.85,.13,.31,.19,.38,shoe);part(0,.76,-.17,.55,.26,.28,shoe);ballpart(0,.99,-.16,.24,.14,.20,shoe);
 for(let i=0;i<3;i++)part(0,1.025-i*.022,.01+i*.10,.32,.025,.04,sole);
-// Cabeça normal, separada do corpo em forma de sapato.
 part(0,1.04,-.13,.17,.12,.17,skin);ballpart(0,1.32,-.12,.23,.25,.21,skin);ballpart(0,1.49,-.15,.24,.12,.22,hair);
 for(let side of [-1,1]){ballpart(side*.09,1.35,.071,.056,.066,.035,'#ffffff');ballpart(side*.09,1.35,.098,.026,.036,.018,dark)}
 part(0,1.22,.079,.10,.018,.018,'#814b39');
 }
 function line(x1,z1,x2,z2){let dx=x2-x1,dz=z2-z1,l=Math.hypot(dx,dz),a=-dz/l*.045,b=dx/l*.045;poly([[x1+a,.015,z1+b],[x2+a,.015,z2+b],[x2-a,.015,z2-b],[x1-a,.015,z1-b]],'#e0edcc')}
 function field(){for(let i=0;i<12;i++){let z=-18+i*3;poly([[-10,0,z],[10,0,z],[10,0,z+3],[-10,0,z+3]],i%2?'#439b51':'#398d49')}line(-10,-18,10,-18);line(-10,18,10,18);line(-10,-18,-10,18);line(10,-18,10,18);line(-10,0,10,0);for(let i=0;i<32;i++){let a=i*2*Math.PI/32,b=(i+1)*2*Math.PI/32;line(2.5*sin(a),2.5*cos(a),2.5*sin(b),2.5*cos(b))}for(let z of [-18,18]){box(-2,0,z,.12,2,.12,'#ffffff');box(2,0,z,.12,2,.12,'#ffffff');box(0,1.9,z,4,.12,.12,'#ffffff')}}
-function update(dt){let speed=4;me.x=clamp(me.x+(joy.x*cos(yaw)+joy.y*sin(yaw))*speed*dt,-9.6,9.6);me.z=clamp(me.z+(-joy.x*sin(yaw)+joy.y*cos(yaw))*speed*dt,-17.5,17.5);if(role==="gol"){me.x=clamp(me.x,-2.4,2.4);me.z=clamp(me.z,-17.7,-13);if(dist(me,ball)<1.1&&ball.vz<0){ball.vz=7;ball.vx=(ball.x-me.x)*4}}for(let p of players.slice(1)){let dx=ball.x-p.x,dz=ball.z-p.z,l=Math.hypot(dx,dz);if(l>.8){p.x+=dx/l*dt*1.5;p.z+=dz/l*dt*1.5}else if(Math.hypot(ball.vx,ball.vz)<2){ball.vz=p.team?-6:6;ball.vx=-ball.x*.15}}ball.x+=ball.vx*dt;ball.z+=ball.vz*dt;ball.vx*=Math.pow(.35,dt);ball.vz*=Math.pow(.35,dt);if(Math.abs(ball.x)>9.8){ball.x=clamp(ball.x,-9.8,9.8);ball.vx*=-.7}if(Math.abs(ball.z)>18){if(Math.abs(ball.x)<2){score[ball.z>0?0:1]++;$('score').textContent=score.join(' × ');ball={x:0,z:0,vx:0,vz:0}}else{ball.z=clamp(ball.z,-18,18);ball.vz*=-.7}}}
-function frame(t){let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(running){time+=dt;update(dt);ctx.fillStyle='#a9d8ed';ctx.fillRect(0,0,W,H);faces=[];field();drawFaces();faces=[];for(let p of players.slice(third?0:1))player(p);orb(ball.x,.19,ball.z,.19,.19,.19,'#f5f5ef');drawFaces();}requestAnimationFrame(frame)}
-function drawFaces(){faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill()}}requestAnimationFrame(frame);
-</script></html>
-
-// ===== MULTIJOGADOR ONLINE - SAPATO SOCCER BR =====
-const ONLINE_URL = "https://rjfaairidafqcngbtpso.supabase.co";
-const ONLINE_KEY = "sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr";
-
-let onlineClient = null;
-let onlineChannel = null;
-let onlineReady = false;
-let onlineId = Math.random().toString(36).slice(2);
-let remotePlayers = {};
-
-$('account').insertAdjacentHTML('afterend', `
-  <section id="onlineBox" style="margin-top:16px;padding:12px;background:#0d2438;border-radius:14px">
-    <h3 style="margin:0 0 8px;color:#b9ff65">🌐 JOGAR ONLINE</h3>
-    <input id="roomCode" placeholder="Código da sala" maxlength="6"
-      style="text-transform:uppercase">
-    <button id="createRoom" style="width:100%;margin:5px 0">CRIAR SALA</button>
-    <button id="joinRoom" style="width:100%;margin:5px 0">ENTRAR NA SALA</button>
-    <p id="onlineStatus" style="font-size:13px">Crie uma sala ou digite o código do amigo.</p>
-    <p id="roomDisplay" style="color:#b9ff65;font-weight:bold"></p>
-    <button id="playOnline" disabled style="width:100%;opacity:.5">JOGAR ONLINE</button>
-  </section>
-`);
-
-function onlineMessage(msg) {
-  $('onlineStatus').textContent = msg;
+function update(dt){
+let speed=4;me.x=clamp(me.x+(joy.x*cos(yaw)+joy.y*sin(yaw))*speed*dt,-9.6,9.6);me.z=clamp(me.z+(-joy.x*sin(yaw)+joy.y*cos(yaw))*speed*dt,-17.5,17.5);
+if(role==="gol"){me.x=clamp(me.x,-2.4,2.4);me.z=clamp(me.z,-17.7,-13);if(dist(me,ball)<1.1&&ball.vz<0){ball.vz=7;ball.vx=(ball.x-me.x)*4}}
+for(let p of players.slice(1)){if(p.online)continue;let dx=ball.x-p.x,dz=ball.z-p.z,l=Math.hypot(dx,dz);if(l>.8){p.x+=dx/l*dt*1.5;p.z+=dz/l*dt*1.5}else if(Math.hypot(ball.vx,ball.vz)<2){ball.vz=p.team?-6:6;ball.vx=-ball.x*.15}}
+ball.x+=ball.vx*dt;ball.z+=ball.vz*dt;ball.vx*=Math.pow(.35,dt);ball.vz*=Math.pow(.35,dt);
+if(Math.abs(ball.x)>9.8){ball.x=clamp(ball.x,-9.8,9.8);ball.vx*=-.7}
+if(Math.abs(ball.z)>18){if(Math.abs(ball.x)<2){score[ball.z>0?0:1]++;$('score').textContent=score.join(' × ');ball={x:0,z:0,vx:0,vz:0};if(onlineChannel&&onlineReady)sendOnline('world',{ball,score})}else{ball.z=clamp(ball.z,-18,18);ball.vz*=-.7}}
 }
+function drawFaces(){faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill()}}
+function frame(t){let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(running){time+=dt;update(dt);ctx.fillStyle='#a9d8ed';ctx.fillRect(0,0,W,H);faces=[];field();drawFaces();faces=[];for(let p of players.slice(third?0:1))player(p);for(let p of Object.values(remotePlayers))player(p);orb(ball.x,.19,ball.z,.19,.19,.19,'#f5f5ef');drawFaces()}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
 
-function sendOnline(event, payload) {
-  if (!onlineChannel || !onlineReady) return;
-  onlineChannel.send({
-    type: 'broadcast',
-    event,
-    payload
-  }).catch(err => console.log('Online:', err));
+// ===== MULTIJOGADOR ONLINE =====
+const SUPABASE_URL='https://rjfaairidafqcngbtpso.supabase.co';
+const SUPABASE_KEY='sb_publishable_K6K6B6l3Dw4opVXd1g-HkQ_qjLl0Dxr';
+const onlineId=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));
+let supabaseClient=null,onlineChannel=null,onlineReady=false,isRoomHost=false,onlineTimer=null;
+function onlineStatus(t){$('onlineStatus').textContent=t}
+function sendOnline(event,payload){if(onlineChannel&&onlineReady)onlineChannel.send({type:'broadcast',event,payload}).catch(console.error)}
+function leaveOnline(){if(onlineTimer)clearInterval(onlineTimer);onlineTimer=null;onlineReady=false;remotePlayers={};if(onlineChannel&&supabaseClient)supabaseClient.removeChannel(onlineChannel);onlineChannel=null;isRoomHost=false}
+async function connectOnline(code,host){
+try{
+leaveOnline();onlineStatus('Conectando à sala...');
+if(!window.supabase){onlineStatus('Não foi possível carregar o serviço online.');return}
+if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+isRoomHost=host;
+onlineChannel=supabaseClient.channel('sapato-soccer-br-'+code,{config:{broadcast:{self:false}}});
+onlineChannel.on('broadcast',{event:'player'},({payload})=>{
+if(!payload||payload.id===onlineId)return;
+remotePlayers[payload.id]={x:Number(payload.x)||0,z:Number(payload.z)||0,team:payload.team===1?1:0,phase:0,online:true,lastSeen:Date.now()};
+});
+onlineChannel.on('broadcast',{event:'world'},({payload})=>{
+if(!payload)return;
+if(payload.ball)ball={x:payload.ball.x,z:payload.ball.z,vx:payload.ball.vx,vz:payload.ball.vz};
+if(Array.isArray(payload.score)){score=payload.score;$('score').textContent=score.join(' × ')}
+});
+onlineChannel.on('broadcast',{event:'kick'},({payload})=>{if(!payload||isRoomHost)return;ball={x:payload.x,z:payload.z,vx:payload.vx,vz:payload.vz}});
+const status=await new Promise((resolve,reject)=>{
+onlineChannel.subscribe(s=>{if(s==='SUBSCRIBED')resolve(s);if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')reject(new Error(s))});
+setTimeout(()=>reject(new Error('Tempo esgotado')),12000);
+});
+if(status!=='SUBSCRIBED')throw new Error(status);
+onlineReady=true;
+$('roomDisplay').textContent='CÓDIGO DA SALA: '+code;
+onlineStatus('Conectado! Envie o código ao seu amigo. Jogadores conectados: 1');
+startGame(true);
+onlineTimer=setInterval(()=>{
+if(!onlineReady||!running)return;
+sendOnline('player',{id:onlineId,x:me.x,z:me.z,team:0,name:$('tag').value||'Jogador'});
+if(isRoomHost)sendOnline('world',{ball,score});
+const now=Date.now();for(const id in remotePlayers)if(now-remotePlayers[id].lastSeen>5000)delete remotePlayers[id];
+onlineStatus('Sala conectada · jogadores: '+(1+Object.keys(remotePlayers).length));
+},100);
+}catch(e){console.error(e);onlineStatus('Falha ao conectar. Confira a internet e tente novamente.');leaveOnline()}
 }
-
-async function connectRoom(code) {
-  try {
-    onlineMessage('Conectando à sala...');
-    $('playOnline').disabled = true;
-
-    if (!window.supabase) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.appendChild(script);
-      });
-    }
-
-    if (!onlineClient) {
-      onlineClient = window.supabase.createClient(ONLINE_URL, ONLINE_KEY);
-    }
-
-    if (onlineChannel) {
-      await onlineClient.removeChannel(onlineChannel);
-      onlineChannel = null;
-    }
-
-    onlineReady = false;
-    remotePlayers = {};
-
-    onlineChannel = onlineClient.channel('sapato-soccer-' + code, {
-      config: { broadcast: { self: false } }
-    });
-
-    onlineChannel
-      .on('broadcast', { event: 'state' }, ({ payload }) => {
-        if (!payload || payload.id === onlineId) return;
-        remotePlayers[payload.id] = {
-          x: payload.x,
-          z: payload.z,
-          team: payload.team,
-          role: payload.role,
-          phase: 0,
-          lastSeen: Date.now()
-        };
-      })
-      .on('broadcast', { event: 'kick' }, ({ payload }) => {
-        if (!payload) return;
-        ball.x = payload.x;
-        ball.z = payload.z;
-        ball.vx = payload.vx;
-        ball.vz = payload.vz;
-      })
-      .on('broadcast', { event: 'score' }, ({ payload }) => {
-        if (!payload || !Array.isArray(payload.score)) return;
-        score = payload.score;
-        $('score').textContent = score.join(' × ');
-      })
-      .subscribe(status => {
-        if (status === 'SUBSCRIBED') {
-          onlineReady = true;
-          $('playOnline').disabled = false;
-          $('playOnline').style.opacity = '1';
-          onlineMessage('Conectado! Compartilhe o código com seu amigo.');
-          $('roomDisplay').textContent = 'CÓDIGO DA SALA: ' + code;
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          onlineMessage('Não foi possível conectar. Confira o código e tente novamente.');
-        }
-      });
-
-  } catch (err) {
-    console.error(err);
-    onlineMessage('Erro ao conectar. Verifique sua internet e tente novamente.');
-  }
-}
-
-$('createRoom').onclick = () => {
-  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-  $('roomCode').value = code;
-  connectRoom(code);
-};
-
-$('joinRoom').onclick = () => {
-  const code = $('roomCode').value.trim().toUpperCase();
-  if (code.length < 4) {
-    onlineMessage('Digite um código válido.');
-    return;
-  }
-  connectRoom(code);
-};
-
-$('playOnline').onclick = () => {
-  if (!onlineReady) return;
-
-  if (!$('tag').value.trim()) $('tag').value = 'Jogador';
-
-  reset();
-  score = [0, 0];
-  $('score').textContent = '0 × 0';
-  running = true;
-  $('menu').style.display = 'none';
-  $('hud').hidden = false;
-  $('hud').style.display = 'flex';
-  $('hint').hidden = false;
-  $('stick').style.display = 'block';
-  $('kick').style.display = 'grid';
-};
-
-// Envia a posição do jogador para os outros celulares.
-setInterval(() => {
-  if (!running || !onlineReady) return;
-
-  sendOnline('state', {
-    id: onlineId,
-    x: me.x,
-    z: me.z,
-    team: 1,
-    role: me.role,
-    name: $('tag').value || 'Jogador'
-  });
-
-  // Remove jogadores que desconectaram.
-  const now = Date.now();
-  for (const id in remotePlayers) {
-    if (now - remotePlayers[id].lastSeen > 5000) {
-      delete remotePlayers[id];
-    }
-  }
-}, 100);
-
-// Compartilha os chutes.
-const oldShootOnline = shoot;
-shoot = function() {
-  oldShootOnline();
-  if (onlineReady) {
-    sendOnline('kick', {
-      x: ball.x,
-      z: ball.z,
-      vx: ball.vx,
-      vz: ball.vz
-    });
-  }
-};
-
-// Compartilha o placar quando sai um gol.
-const oldUpdateOnline = update;
-update = function(dt) {
-  const oldScore = score.join(',');
-  oldUpdateOnline(dt);
-
-  if (onlineReady && oldScore !== score.join(',')) {
-    sendOnline('score', { score: score });
-  }
-};
-
-// Desenha os jogadores conectados.
-const oldFrameOnline = frame;
-frame = function(t) {
-  oldFrameOnline(t);
-
-  if (running && Object.keys(remotePlayers).length) {
-    faces = [];
-    for (const p of Object.values(remotePlayers)) {
-      player(p);
-    }
-    drawFaces();
-  }
-};
+$('createRoom').onclick=()=>{let code=Math.random().toString(36).slice(2,8).toUpperCase();$('roomCode').value=code;connectOnline(code,true)};
+$('joinRoom').onclick=()=>{let code=$('roomCode').value.trim().toUpperCase();if(code.length!==6){onlineStatus('Digite o código de 6 letras/números.');return}connectOnline(code,false)};
+</script>
+</body>
+</html>
