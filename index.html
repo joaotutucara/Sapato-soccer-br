@@ -15,7 +15,7 @@ button{background:#b9ff65;color:#142b29;font-weight:bold;cursor:pointer}
 input,select{width:100%;margin:5px 0}
 #roles{display:flex;gap:8px}#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #modes button{background:#29455e;color:white}#modes .sel{background:#b9ff65;color:#142b29}
-#createRoom,#joinRoom{width:100%;margin-top:8px}
+#play,#createRoom,#joinRoom{width:100%;margin-top:8px}
 #hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}
 #hud button{pointer-events:auto;background:#173047;color:white;padding:8px}
 #score{background:#14283bcc;border-radius:10px;padding:8px 15px}
@@ -50,15 +50,19 @@ small{color:#b9cddd}#authBox{border:1px solid #d7bd55;border-radius:14px;padding
 <select id="shoeColor"><option value="#267ce5">Azul</option><option value="#e84b50">Vermelho</option><option value="#37ad65">Verde</option><option value="#a46be0">Roxo</option></select>
 <p>Cor da pele</p><select id="skinColor"><option value="#e9ac78">Clara</option><option value="#bb784c">Média</option><option value="#75452e">Escura</option></select>
 <p>Cor do cabelo</p><select id="hairColor"><option value="#402c25">Castanho</option><option value="#20202a">Preto</option><option value="#e6b45c">Loiro</option></select><button id="avatarDone">Concluir</button></div>
-<p><b>Posição</b></p><div id="roles"><button type="button" data-role="linha">⚽ Jogador</button><button type="button" data-role="gol">🧤 Goleiro</button></div>
-<p><b>Jogo local com bots</b></p><div id="modes"></div>
-
-<section id="online"><h3 style="margin:0;color:#b9ff65">🌐 JOGAR ONLINE</h3>
-<input id="tag" placeholder="Seu apelido" maxlength="20">
+<div id="roomPanel" hidden><button id="roomBack">← Voltar</button>
+<p><b>Apelido obrigatório</b></p><input id="tag" placeholder="Seu apelido" maxlength="20" required>
+<p><b>Tipo de partida</b></p><select id="matchType"><option value="all">Todo mundo contra todo mundo</option><option value="teams">Times</option></select>
+<div id="teamOptions" hidden><p><b>Pessoas por time</b></p><select id="teamSize"><option>1</option><option>2</option><option>3</option></select>
+<p><b>Cor do time</b></p><select id="teamColor"><option value="0">Azul</option><option value="1">Vermelho</option></select></div>
+<p><b>Posição</b></p><div id="roles"><button type="button" data-role="linha">⚽ Atacante</button><button type="button" data-role="gol">🧤 Goleiro</button></div>
+<p id="setupStatus"></p><button id="soloStart" hidden>INICIAR PARTIDA</button>
+</div><p><b>Escolha o modo</b></p><div id="modes"></div>
+<section id="online" hidden><h3 style="margin:0;color:#b9ff65">🌐 JOGAR ONLINE</h3>
 <button id="createRoom">CRIAR SALA</button>
 <input id="roomCode" placeholder="CÓDIGO DA SALA" maxlength="6">
 <button id="joinRoom">ENTRAR NA SALA</button>
-<p id="roomDisplay" style="color:#b9ff65;font-weight:bold"></p>
+<button id="beginRoom" hidden>INICIAR PARTIDA</button><p id="roomDisplay" style="color:#b9ff65;font-weight:bold"></p>
 <p id="onlineStatus">Crie uma sala e envie o código ao seu amigo, ou digite o código dele.</p></section>
 </main></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -70,11 +74,16 @@ const sin=Math.sin,cos=Math.cos,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(x
 document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{role=b.dataset.role;document.querySelectorAll("[data-role]").forEach(x=>x.style.outline=x===b?"3px solid white":"none")});
 document.querySelector("[data-role=linha]").click();
 function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
-for(let i=1;i<=6;i++){let b=document.createElement('button');b.textContent=i+'P';b.onclick=()=>{mode=i;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('sel',x===b))};$('modes').append(b);if(i===1)b.className='sel'}
+for(let i=1;i<=6;i++){let b=document.createElement('button');b.textContent=i+'P';b.onclick=()=>{mode=i;$('modes').hidden=true;$('modes').previousElementSibling.hidden=true;$('roomPanel').hidden=false;$('online').hidden=i===1;$('soloStart').hidden=i!==1;$('setupStatus').textContent='';$('roomCode').value='';$('roomDisplay').textContent='';onlineStatus('Crie uma sala ou entre com o código de um amigo.');};$('modes').append(b)}
+$('matchType').onchange=()=>{$('teamOptions').hidden=$('matchType').value!=='teams'};
+function validNick(){if(!$('tag').value.trim()){$('setupStatus').textContent='Digite seu apelido para continuar.';$('tag').focus();return false;}$('setupStatus').textContent='';return true;}
+$('soloStart').onclick=()=>{if(validNick()){leaveOnline();startGame(false)}};
 $('avatarBtn').onclick=()=>{$('avatarPanel').hidden=!$('avatarPanel').hidden};$('avatarDone').onclick=()=>{$('avatarPanel').hidden=true};
-function reset(){me={id:onlineId||'local',x:0,z:role==="gol"?-16.5:-8,team:0,role,phase:0,owner:isOwner,name:$('tag').value.trim()||(isOwner?'joaotutucaraofc':'Jogador')};players=[me];for(let i=0;i<5;i++){let team=i<2?0:1,j=i<2?i:i-2;players.push({x:team?[-6,0,6][j]:[-5,5][j],z:team?[6,10,6][j]:-4,team,phase:i*2,bot:true})}ball={x:0,z:0,vx:0,vz:0};yaw=0;pitch=0;joy={x:0,y:0};}
-function startGame(isOnline){reset();updateOwnerUI();score=[0,0];$('score').textContent='0 × 0';running=true;$('menu').style.display='none';$('hud').hidden=false;$('hud').style.display='flex';$('hint').hidden=false;$('stick').style.display='block';$('kick').style.display='grid';}
-$('back').onclick=()=>{running=false;leaveOnline();$('menu').style.display='grid';$('hud').style.display='none';$('hint').hidden=true;$('stick').style.display='none';$('kick').style.display='none';joy={x:0,y:0};stickId=lookId=null};
+function reset(isOnline){me={id:onlineId||'local',x:0,z:role==="gol"?-16.5:-8,team:$('matchType').value==='teams'?Number($('teamColor').value):0,role,phase:0,owner:isOwner,name:$('tag').value.trim()||(isOwner?'joaotutucaraofc':'Jogador')};players=[me];let count=isOnline?({2:4,3:3,4:2,5:1,6:0}[mode]||0):5;if($('matchType').value==='teams')count=Math.min(count,Math.max(0,Number($('teamSize').value)*2-(isOnline?mode:1)));for(let i=0;i<count;i++){let team=isOnline?(i%2):i<2?0:1,j=i%3;players.push({x:[-5,0,5][j],z:team?6:-4,team,phase:i*2,bot:true})}ball={x:0,z:0,vx:0,vz:0};yaw=0;pitch=0;joy={x:0,y:0};}
+function startGame(isOnline){reset(isOnline);updateOwnerUI();score=[0,0];$('score').textContent='0 × 0';running=true;$('menu').style.display='none';$('hud').hidden=false;$('hud').style.display='flex';$('hint').hidden=false;$('stick').style.display='block';$('kick').style.display='grid';}
+function showHome(){leaveOnline();$('roomPanel').hidden=true;$('online').hidden=true;$('modes').hidden=false;$('modes').previousElementSibling.hidden=false;$('roomCode').value='';$('roomDisplay').textContent='';$('beginRoom').hidden=true;}
+$('roomBack').onclick=showHome;
+$('back').onclick=()=>{running=false;showHome();$('menu').style.display='grid';$('hud').style.display='none';$('hint').hidden=true;$('stick').style.display='none';$('kick').style.display='none';joy={x:0,y:0};stickId=lookId=null};
 function stick(e){let r=$('stick').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.max(1,Math.hypot(x,y)/35);x/=n;y/=n;joy={x:x/35,y:-y/35};$('knob').style.transform=`translate(${x}px,${y}px)`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);stick(e)};$('stick').onpointermove=e=>{if(e.pointerId===stickId)stick(e)};
 function stop(e){if(e.pointerId===stickId){stickId=null;joy={x:0,y:0};$('knob').style.transform=''}}$('stick').onpointerup=stop;$('stick').onpointercancel=stop;
@@ -90,7 +99,7 @@ function poly(v,color){let q=v.map(transform),out=[],near=.16;for(let i=0;i<q.le
 function shade(hex,k){let n=parseInt(hex.slice(1),16);return `rgb(${clamp((n>>16)*k,0,255)|0},${clamp(((n>>8)&255)*k,0,255)|0},${clamp((n&255)*k,0,255)|0})`}
 function box(x,y,z,w,h,d,col,rot=0){let pts=[];for(let a of [-1,1])for(let b of [0,1])for(let cc of [-1,1]){let u=a*w/2,v=cc*d/2;pts.push([x+u*cos(rot)+v*sin(rot),y+b*h,z-u*sin(rot)+v*cos(rot)])}let sides=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];sides.forEach((s,i)=>poly(s.map(j=>pts[j]),shade(col,[.72,.88,.65,1,.58,1.12][i])))}
 function orb(x,y,z,rx,ry,rz,col){let rings=[];for(let i=0;i<=6;i++){let a=-Math.PI/2+i*Math.PI/6,ring=[];for(let j=0;j<10;j++){let b=j*2*Math.PI/10;ring.push([x+rx*cos(a)*sin(b),y+ry*sin(a),z+rz*cos(a)*cos(b)])}rings.push(ring)}for(let i=0;i<6;i++)for(let j=0;j<10;j++){let k=(j+1)%10;poly([rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]],shade(col,.72+.24*(i/6)+.1*cos(j*.63)))}}
-function player(p){let x=p.x,z=p.z,ang=p.team?Math.PI:0,t=time*7+(p.phase||0),s=sin(t)*.09,shoe=p.team?'#e84b50':'#267ce5',sole='#f3f1df',dark='#18263c',skin=p===me?$('skinColor').value:'#e9ac78',hair=p===me?$('hairColor').value:'#402c25';if(p===me)shoe=$('shoeColor').value;
+function player(p){let x=p.x,z=p.z,ang=p.team?Math.PI:0,t=time*7+(p.phase||0),s=sin(t)*.09,shoe=p.team?'#e84b50':'#267ce5',sole='#f3f1df',dark='#18263c',skin=p===me?$('skinColor').value:'#e9ac78',hair=p===me?$('hairColor').value:'#402c25';if(p===me)shoe=$('matchType').value==='teams'?(p.team?'#e84b50':'#267ce5'):$('shoeColor').value;
 function pos(lx,y,lz){return [x+lx*cos(ang)+lz*sin(ang),y,z-lx*sin(ang)+lz*cos(ang)]}
 function part(lx,y,lz,w,h,d,col){let q=pos(lx,y,lz);box(q[0],q[1],q[2],w,h,d,col,ang)}
 function ballpart(lx,y,lz,rx,ry,rz,col){let q=pos(lx,y,lz);orb(q[0],q[1],q[2],rx,ry,rz,col)}
@@ -138,12 +147,7 @@ function ensureSupabase(){
  if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  return supabaseClient;
 }
-function nicknameRequestsOwner(){
- const nick=($('tag').value||'').trim().toLowerCase();
- return nick==='joaotutucarayt'||nick==='joaotutucaraofc';
-}
 function updateOwnerUI(){
- $('authBox').hidden=!nicknameRequestsOwner();
  $('authLogout').hidden=!authUser;
  $('authLogin').hidden=!!authUser;
  $('authEmail').hidden=!!authUser;
@@ -167,18 +171,22 @@ $('authLogin').onclick=async()=>{
 $('authLogout').onclick=async()=>{try{if(supabaseClient)await supabaseClient.auth.signOut()}catch(e){}authUser=null;isOwner=false;updateOwnerUI();$('authStatus').textContent='Você saiu da conta.'};
 $('tag').addEventListener('input',updateOwnerUI);
 const onlineId=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));
-let supabaseClient=null,onlineChannel=null,onlineReady=false,isRoomHost=false,onlineTimer=null;
+let supabaseClient=null,onlineChannel=null,onlineReady=false,isRoomHost=false,onlineTimer=null,roomConfirmed=false;
 applyAuthSession();
 function onlineStatus(t){$('onlineStatus').textContent=t}
 function sendOnline(event,payload){if(onlineChannel&&onlineReady)onlineChannel.send({type:'broadcast',event,payload}).catch(console.error)}
-function leaveOnline(){if(onlineTimer)clearInterval(onlineTimer);onlineTimer=null;onlineReady=false;remotePlayers={};if(onlineChannel&&supabaseClient)supabaseClient.removeChannel(onlineChannel);onlineChannel=null;isRoomHost=false}
+function leaveOnline(){$('beginRoom').hidden=true;$('roomDisplay').textContent='';$('roomCode').value='';if(onlineTimer)clearInterval(onlineTimer);onlineTimer=null;onlineReady=false;remotePlayers={};if(onlineChannel&&supabaseClient)supabaseClient.removeChannel(onlineChannel);onlineChannel=null;isRoomHost=false}
 async function connectOnline(code,host){
 try{
-leaveOnline();onlineStatus('Conectando à sala...');
+leaveOnline();roomConfirmed=false;onlineStatus('Conectando à sala...');
 if(!window.supabase){onlineStatus('Não foi possível carregar o serviço online.');return}
 ensureSupabase();
 isRoomHost=host;
 onlineChannel=supabaseClient.channel('sapato-soccer-br-'+code,{config:{broadcast:{self:false}}});
+onlineChannel.on('broadcast',{event:'hello'},({payload})=>{if(isRoomHost)sendOnline('welcome',{id:payload.id,mode});});
+onlineChannel.on('broadcast',{event:'welcome'},({payload})=>{if(payload.id===onlineId){roomConfirmed=true;mode=payload.mode;onlineStatus('Sala encontrada! Aguarde o anfitrião iniciar.');}});
+onlineChannel.on('broadcast',{event:'lobby'},({payload})=>{if(payload.id!==onlineId)remotePlayers[payload.id]={x:0,z:0,online:true,lastSeen:Date.now()};});
+onlineChannel.on('broadcast',{event:'start'},({payload})=>{if(!isRoomHost&&!running){mode=payload.mode;$('matchType').value=payload.matchType||'teams';$('teamSize').value=payload.teamSize||'3';startGame(true);}});
 onlineChannel.on('broadcast',{event:'player'},({payload})=>{
 if(!payload||payload.id===onlineId)return;
 remotePlayers[payload.id]={x:Number(payload.x)||0,z:Number(payload.z)||0,team:payload.team===1?1:0,phase:0,online:true,owner:payload.owner===true,name:String(payload.name||'Jogador').slice(0,20),lastSeen:Date.now()};
@@ -195,20 +203,23 @@ setTimeout(()=>reject(new Error('Tempo esgotado')),12000);
 });
 if(status!=='SUBSCRIBED')throw new Error(status);
 onlineReady=true;
-$('roomDisplay').textContent='CÓDIGO DA SALA: '+code;
+$('roomCode').value=code;$('roomDisplay').textContent='CÓDIGO DA SALA: '+code;
 onlineStatus('Conectado! Envie o código ao seu amigo. Jogadores conectados: 1');
-startGame(true);
+$('beginRoom').hidden=!host;
+if(!host){sendOnline('hello',{id:onlineId});setTimeout(()=>{if(!roomConfirmed&&onlineReady&&!isRoomHost){leaveOnline();onlineStatus('Sala não encontrada. Confira o código.');}},5000);}
 onlineTimer=setInterval(()=>{
-if(!onlineReady||!running)return;
-sendOnline('player',{id:onlineId,x:me.x,z:me.z,team:0,name:$('tag').value.trim()||(isOwner?'joaotutucaraofc':'Jogador'),owner:isOwner});
+if(!onlineReady)return;
+if(!running){sendOnline('lobby',{id:onlineId,name:$('tag').value.trim()||'Jogador',owner:isOwner});const now=Date.now();for(const id in remotePlayers)if(now-remotePlayers[id].lastSeen>5000)delete remotePlayers[id];return;}
+sendOnline('player',{id:onlineId,x:me.x,z:me.z,team:me.team,name:$('tag').value.trim()||(isOwner?'joaotutucaraofc':'Jogador'),owner:isOwner});
 if(isRoomHost)sendOnline('world',{ball,score});
 const now=Date.now();for(const id in remotePlayers)if(now-remotePlayers[id].lastSeen>5000)delete remotePlayers[id];
 onlineStatus('Sala conectada · jogadores: '+(1+Object.keys(remotePlayers).length));
 },100);
 }catch(e){console.error(e);onlineStatus('Falha ao conectar. Confira a internet e tente novamente.');leaveOnline()}
 }
-$('createRoom').onclick=()=>{let code=Math.random().toString(36).slice(2,8).toUpperCase();$('roomCode').value=code;connectOnline(code,true)};
-$('joinRoom').onclick=()=>{let code=$('roomCode').value.trim().toUpperCase();if(code.length!==6){onlineStatus('Digite o código de 6 letras/números.');return}connectOnline(code,false)};
+$('beginRoom').onclick=()=>{if(!onlineReady||!isRoomHost||!validNick())return;sendOnline('start',{mode,matchType:$('matchType').value,teamSize:$('teamSize').value});startGame(true);};
+$('createRoom').onclick=()=>{if(!validNick())return;let code=Math.random().toString(36).slice(2,8).toUpperCase();connectOnline(code,true)};
+$('joinRoom').onclick=()=>{if(!validNick())return;let code=$('roomCode').value.trim().toUpperCase();if(code.length!==6){onlineStatus('Digite o código de 6 letras/números.');return}connectOnline(code,false)};
 </script>
 </body>
 </html>
